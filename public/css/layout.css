@@ -1,0 +1,179 @@
+/* ---------- Estrutura comum (base: mobile) ---------- */
+body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+.app { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+/* Só .stage rola. O topo e as abas ficam fora dela e nunca cobrem o player. */
+.stage { flex: 1; min-height: 0; overflow-y: auto; }
+
+.top { display: contents; }
+.logo { padding: var(--s2) var(--s4); font-weight: 700; font-size: 1.125rem; }
+.logo span { color: var(--lime); }
+.clock { display: none; font-variant-numeric: tabular-nums; }
+.stage { order: 1; }
+.tabs { order: 2; display: flex; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 1; min-height: 3.25rem; padding: var(--s2) var(--s1); background: none; border-radius: 0; text-align: center; color: var(--text-2); }
+.tabs button[aria-current="page"] { color: var(--lime); }
+.tabs button:focus-visible { outline-offset: calc(var(--focus) * -1); }
+
+.player { background: #000; display: flex; justify-content: center; }
+.player-frame { width: 100%; max-width: calc((100vh - 9rem) * 16 / 9); min-width: 200px; aspect-ratio: 16 / 9; }
+.player-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.now, .panel { padding: var(--s4); }
+.now { display: grid; gap: var(--s4); }
+.now-info { display: grid; gap: var(--s1); min-width: 0; }
+.now-info .notice { margin-top: var(--s2); }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.controls button { text-align: center; }
+.controls .primary, .controls .wide { grid-column: 1 / -1; }
+
+.view { display: none; }
+body[data-view="watch"] .view-watch, body[data-view="manage"] .view-manage,
+body[data-view="settings"] .view-settings, body[data-view="lab"] .view-lab { display: grid; gap: var(--s4); align-content: start; }
+/* No mobile, as outras seções ocupam a tela (o player é pausado). */
+body:not([data-view="watch"]) .player, body:not([data-view="watch"]) .now, body:not([data-view="watch"]) .guide { display: none; }
+
+.channel-list { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: var(--s1) var(--s4); }
+.channel-list button { flex: none; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-list button[aria-pressed="true"] { background: var(--lime); color: var(--on-lime); }
+.up-next { display: grid; gap: var(--s2); }
+#up-next { display: grid; gap: 1px; }
+#up-next button { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--s2); width: 100%; background: none; border-top: 1px solid var(--line); border-radius: 0; font-weight: 400; }
+.guide { display: none; }
+
+/* ---------- Gerenciamento e ajustes ---------- */
+.view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
+.form { display: grid; gap: var(--s4); padding: var(--s4); background: var(--surface); border-radius: var(--radius); }
+.field { display: grid; gap: var(--s1); }
+.field label { font-weight: 700; }
+.feedback { min-height: 1.4em; font-size: .875rem; color: var(--text-2); overflow-wrap: anywhere; }
+.feedback.error { color: var(--error); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.manage-list li { display: grid; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.manage-list strong, .manage-list small { overflow-wrap: anywhere; }
+.settings { display: grid; gap: var(--s2); max-width: 40rem; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.switch::after { content: "Desligado"; flex: none; color: var(--text-2); }
+.switch[aria-checked="true"]::after { content: "Ligado"; color: var(--lime); }
+
+/* ---------- Área de testes ---------- */
+.lab { display: grid; gap: var(--s4); }
+.lab > div { display: grid; gap: var(--s2); align-content: start; min-width: 0; }
+.lab-count { font-family: var(--mono); font-size: .875rem; color: var(--lime); }
+.lab-v { height: 16rem; overflow-y: auto; background: var(--surface); border-radius: var(--radius); }
+.lab-v p { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.lab-h { display: flex; gap: var(--s2); overflow-x: auto; padding: var(--s2); background: var(--surface); border-radius: var(--radius); }
+.lab-h button { flex: none; width: 8rem; }
+
+/* ---------- Guia de programação ---------- */
+.guide-scroller { position: relative; height: 100%; overflow: auto; scroll-padding: 2.5rem var(--s4) var(--s2) calc(var(--guide-label) + var(--s2)); background: var(--surface); }
+.guide-inner { position: relative; }
+.guide-times, .guide-row { display: flex; }
+.guide-times { position: sticky; top: 0; z-index: 3; height: 2rem; background: var(--surface); color: var(--text-2); font-size: .875rem; }
+.guide-corner, .guide-channel { position: sticky; left: 0; z-index: 2; flex: none; width: var(--guide-label); background: var(--surface); }
+.guide-track { position: relative; flex: none; }
+.guide-tick { position: absolute; top: .4rem; padding-left: var(--s2); border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.guide-row { height: 4.25rem; border-top: 1px solid var(--line); }
+.guide-channel { border-radius: 0; overflow: hidden; }
+.guide-channel span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
+.guide-channel[aria-current="true"] { color: var(--lime); }
+.guide-channel:focus-visible, html[data-ui="tv"] .guide-channel:focus, html[data-ui="tv"] .program:focus, .program:focus-visible { outline-offset: calc(var(--focus) * -1); }
+.program { position: absolute; top: 3px; bottom: 3px; min-height: 0; padding: var(--s1) var(--s2); overflow: hidden; white-space: nowrap; font-size: .9375rem; line-height: 1.3; }
+.program span, .program small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.program.past { color: var(--text-2); background: transparent; }
+.program.airing { background: #3d4a10; }
+.guide-now { position: absolute; top: 2rem; bottom: 0; z-index: 1; width: 2px; background: var(--lime); pointer-events: none; }
+
+/* ---------- Desktop ---------- */
+@media (min-width: 1024px) {
+  html[data-ui="web"] .top { display: flex; align-items: center; gap: var(--s5); padding: 0 var(--s5); }
+  html[data-ui="web"] .logo { padding: 0; }
+  html[data-ui="web"] .stage { order: 0; }
+  html[data-ui="web"] .tabs { order: 0; flex: 1; border: 0; padding: 0; }
+  html[data-ui="web"] .tabs button { flex: none; padding: var(--s2) var(--s4); }
+  html[data-ui="web"] .clock { display: block; }
+
+  html[data-ui="web"] .stage { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; grid-template-rows: auto auto minmax(14rem, 1fr); gap: 0 var(--s5); padding: 0 var(--s5) var(--s5); }
+  html[data-ui="web"] .player, html[data-ui="web"] .now, html[data-ui="web"] .panel, html[data-ui="web"] .guide { grid-column: 1; }
+  html[data-ui="web"] .player-frame { max-width: calc((100vh - 24rem) * 16 / 9); min-width: 480px; }
+  html[data-ui="web"] .now { padding: var(--s4) 0; }
+  html[data-ui="web"] .controls { display: flex; flex-wrap: wrap; }
+  html[data-ui="web"] .panel { grid-column: 2; grid-row: 1 / 3; padding: 0; overflow-y: auto; contain: size; padding: var(--s1); }
+  html[data-ui="web"] .guide { display: block; grid-column: 1 / 3; }
+  html[data-ui="web"] .channel-list { display: grid; margin: 0; padding: 0; overflow: visible; }
+  html[data-ui="web"] .channel-list button { max-width: none; }
+
+  /* Gerenciar sem interromper o vídeo: o painel troca, o player continua. */
+  html[data-ui="web"] body[data-view="manage"] .player, html[data-ui="web"] body[data-view="settings"] .player { display: flex; }
+  html[data-ui="web"] body[data-view="manage"] .now, html[data-ui="web"] body[data-view="settings"] .now { display: grid; }
+  html[data-ui="web"] body[data-view="manage"] .guide, html[data-ui="web"] body[data-view="settings"] .guide { display: block; }
+  html[data-ui="web"] body[data-view="lab"] .stage { display: block; }
+  html[data-ui="web"] body[data-view="lab"] .guide { display: none; }
+  html[data-ui="web"] body[data-view="lab"] .panel { contain: none; }
+  .lab { grid-template-columns: 1fr 1.6fr; }
+}
+
+/* ---------- Smart TV ---------- */
+html[data-ui="tv"] .top { display: flex; align-items: center; gap: var(--s5); height: 3.5rem; padding: 0 2vw; }
+html[data-ui="tv"] .logo { padding: 0; }
+html[data-ui="tv"] .stage, html[data-ui="tv"] .tabs { order: 0; }
+html[data-ui="tv"] .tabs { flex: 1; border: 0; padding: 0; }
+html[data-ui="tv"] .tabs button { flex: none; min-height: 2.5rem; padding: var(--s1) var(--s4); }
+html[data-ui="tv"] .clock { display: block; font-size: 1.25rem; }
+html[data-ui="tv"] button { min-height: 2.5rem; }
+html[data-ui="tv"] .stage { padding: 0 2vw 2vh; }
+
+html[data-ui="tv"] body[data-view="watch"] .stage { display: grid; overflow: hidden; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 30vh; gap: 2vh 2vw; }
+html[data-ui="tv"] .player-frame { --h: calc(68vh - 3.5rem - 4vh); width: calc(var(--h) * 16 / 9); max-width: 60vw; min-width: 0; align-self: start; }
+html[data-ui="tv"] .player { background: none; }
+html[data-ui="tv"] .now { padding: 0; align-content: space-between; gap: var(--s2); overflow-y: auto; padding: var(--s1); }
+html[data-ui="tv"] .now h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-ui="tv"] .controls { gap: .4rem; }
+html[data-ui="tv"] .controls button { padding: var(--s1) var(--s2); }
+html[data-ui="tv"] body[data-view="watch"] .panel { display: none; }
+html[data-ui="tv"] .panel { padding: var(--s3) var(--s1); }
+html[data-ui="tv"] body[data-view="watch"] .guide { display: block; grid-column: 1 / 3; min-height: 0; }
+html[data-ui="tv"] .guide-row { height: 3.75rem; }
+html[data-ui="tv"] .lab { grid-template-columns: 1fr 1.6fr; }
+html[data-ui="tv"] .form { max-width: 45rem; }
+
+/* ---------- Modo imersivo: o player cresce, nada o cobre ---------- */
+html.immersive .app .top, html.immersive .app .now, html.immersive .app .panel, html.immersive .app .guide,
+html.immersive .app .logo, html.immersive .app .tabs { display: none !important; }
+html.immersive .app .stage.stage { display: flex; padding: var(--edge); overflow: hidden; }
+html.immersive .app .player { flex: 1; min-width: 0; align-items: center; background: none; }
+html.immersive .app .player .player-frame { width: 100%; min-width: 0; max-width: calc((100vh - var(--edge) * 2) * 16 / 9); align-self: center; }
+
+/* ---------- Tela cheia no celular: vídeo deitado ---------- */
+.exit { display: none; }
+html.touch-full .app .stage.stage { align-items: center; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+html.touch-full .app .player .player-frame { --fh: 100vh; max-width: calc(var(--fh) * 16 / 9); }
+html.touch-full .exit { display: block; flex: none; width: 2.75rem; padding: 0; background: none; text-align: center; font-size: 1.25rem; }
+/* Quando o aparelho não deixa travar a orientação (iPhone), gira a página. */
+@media (orientation: portrait) {
+  html.touch-full.rotate .app .stage.stage {
+    position: fixed; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw;
+    transform: rotate(90deg); transform-origin: 0 0;
+    padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top);
+  }
+  html.touch-full.rotate .app .player .player-frame { --fh: 100vw; }
+}
+
+/* ---------- Diagnóstico: coluna própria, ao lado do player ---------- */
+.debug { flex: none; height: 38vh; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2); background: #000; border-top: 1px solid var(--lime); font: .75rem/1.4 var(--mono); overflow: auto; }
+.debug .row { position: sticky; top: 0; background: #000; }
+.debug button { min-height: 2.25rem; padding: 0 var(--s3); }
+.debug dl { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s3); margin: 0; }
+.debug dt { color: var(--text-2); }
+.debug dd { margin: 0; overflow-wrap: anywhere; }
+.debug ol { margin: 0; padding: 0; list-style: none; }
+.debug li { border-top: 1px solid var(--surface-2); overflow-wrap: anywhere; }
+.debug li.erro { color: var(--error); }
+@media (min-width: 1024px) {
+  body { flex-direction: row; }
+  .debug { width: 26vw; height: auto; border-top: 0; border-left: 1px solid var(--lime); }
+}
+html[data-ui="tv"] body { flex-direction: row; }
+html[data-ui="tv"] .debug { width: 26vw; height: auto; border-top: 0; border-left: 1px solid var(--lime); font-size: .72rem; }
+html[data-ui="tv"].debugging .player-frame { max-width: 42vw; }
+html[data-ui="tv"].debugging.immersive .player-frame { max-width: none; }
+html[data-ui="tv"].debugging .controls { grid-template-columns: 1fr 1fr; }

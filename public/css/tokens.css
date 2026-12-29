@@ -1,0 +1,34 @@
+/* Fonte Maison Neue: licenciada, não incluída. Quando tiver os arquivos,
+   coloque-os em public/fonts/ e adicione aqui:
+   @font-face { font-family: "Maison Neue"; src: url("../fonts/MaisonNeue-Book.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+   @font-face { font-family: "Maison Neue"; src: url("../fonts/MaisonNeue-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; } */
+:root {
+  --font: "Maison Neue", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, Consolas, "Courier New", monospace;
+
+  --lime: #ccff00;
+  --bg: #0b0c0a;
+  --surface: #161814;
+  --surface-2: #22251f;
+  --line: #3a3e35;
+  --text: #f4f6ef;
+  --text-2: #b3b8aa;
+  --on-lime: #0b0c0a;
+  --warn: #ffb52e;
+  --error: #ff8a7a;
+
+  --s1: .25rem;
+  --s2: .5rem;
+  --s3: .75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --radius: .375rem;
+  --focus: .2rem;
+
+  --edge: 10px;        /* margem em volta do player no modo imersivo */
+  --guide-label: 11rem;
+}
+/* Na TV: preto puro (LCD mostra o quase preto como cinza) e margem mínima.
+   Os 2px mantêm uma faixa fora do iframe, que detecta o ponteiro na borda. */
+html[data-ui="tv"] { --bg: #000; --edge: 2px; }
+html.immersive { --bg: #000; }

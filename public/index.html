@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b0c0a">
+  <meta name="description" content="GNZ.TV: sua TV pessoal com vídeos do YouTube.">
+  <title>GNZ.TV</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <script src="js/boot.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-view="watch">
+  <!-- Regra do layout: NADA pode ficar por cima do player (termos do YouTube). -->
+  <div class="app">
+    <header class="top">
+      <p class="logo">GNZ<span>.TV</span></p>
+      <nav class="tabs" aria-label="Seções">
+        <button type="button" data-goto="watch">Assistir</button>
+        <button type="button" data-goto="manage">Canais</button>
+        <button type="button" data-goto="settings">Ajustes</button>
+        <button type="button" data-goto="lab" id="tab-lab" hidden>Testes</button>
+      </nav>
+      <time class="clock" id="clock"></time>
+    </header>
+
+    <main class="stage" id="stage">
+      <!-- Só no celular em tela cheia; fica ao lado do player, nunca por cima. -->
+      <button type="button" class="exit" id="btn-exit" aria-label="Sair da tela cheia">✕</button>
+      <section class="player" aria-label="Player">
+        <div class="player-frame" id="player-frame"><div id="yt-player"></div></div>
+      </section>
+
+      <section class="now" aria-label="No ar">
+        <div class="now-info">
+          <p class="now-status"><span class="badge" id="mode-badge"></span> <span id="now-channel"></span></p>
+          <h1 id="now-title">Carregando…</h1>
+          <p class="muted" id="now-meta"></p>
+          <p class="muted" id="now-next"></p>
+          <p class="notice" id="notice" role="status" hidden></p>
+        </div>
+        <div class="controls">
+          <button type="button" class="primary" id="btn-return" hidden>Voltar à programação</button>
+          <button type="button" id="btn-play">Reproduzir</button>
+          <button type="button" id="btn-mute">Silenciar</button>
+          <button type="button" id="btn-prev">Vídeo anterior</button>
+          <button type="button" id="btn-next">Próximo vídeo</button>
+          <button type="button" id="btn-ch-prev">Canal −</button>
+          <button type="button" id="btn-ch-next">Canal +</button>
+          <button type="button" class="wide" id="btn-fullscreen">Tela cheia</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="view view-watch" aria-labelledby="channels-title">
+          <h2 id="channels-title">Canais</h2>
+          <div class="channel-list" id="channel-list"></div>
+          <div class="up-next">
+            <h2>A seguir</h2>
+            <div id="up-next"></div>
+          </div>
+        </section>
+
+        <section class="view view-manage" aria-labelledby="manage-title">
+          <div class="view-head">
+            <h2 id="manage-title">Gerenciar canais</h2>
+            <button type="button" class="primary" id="btn-add">Adicionar canal</button>
+          </div>
+          <p class="hint">Cole o link de um canal e a GNZ.TV busca os até 50 vídeos mais recentes, sem Shorts nem lives. Os canais ficam salvos só neste navegador.</p>
+          <form id="channel-form" class="form" novalidate hidden>
+            <h3 id="form-title">Adicionar canal</h3>
+            <div class="field" id="field-url">
+              <label for="input-url">Link do canal no YouTube</label>
+              <input id="input-url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="youtube.com/@nomedocanal" aria-describedby="url-feedback">
+              <p class="feedback" id="url-feedback" role="status"></p>
+            </div>
+            <div class="field">
+              <label for="input-name">Nome personalizado (opcional)</label>
+              <input id="input-name" type="text" maxlength="60" autocomplete="off">
+            </div>
+            <div class="row">
+              <button type="submit" class="primary" id="btn-save">Salvar canal</button>
+              <button type="button" id="btn-cancel">Cancelar</button>
+            </div>
+          </form>
+          <p class="notice" id="manage-message" role="status" hidden></p>
+          <ul class="manage-list" id="manage-list"></ul>
+        </section>
+
+        <section class="view view-settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">Ajustes</h2>
+          <div class="settings">
+            <button type="button" class="switch" role="switch" id="set-tv"><span>Interface de TV<small>Escolhida automaticamente. Mude só se este aparelho abrir a interface errada.</small></span></button>
+            <button type="button" class="switch" role="switch" id="set-immersive"><span>Esconder controles automaticamente<small>Após 5 segundos sem interação, enquanto o vídeo toca.</small></span></button>
+            <button type="button" class="switch" role="switch" id="set-wheel"><span>Roda move o guia na horizontal<small>Vale só com o ponteiro sobre os programas.</small></span></button>
+            <button type="button" class="switch" role="switch" id="set-debug"><span>Painel de diagnóstico<small>Também pode ser aberto com ?debug=true no endereço.</small></span></button>
+            <button type="button" id="btn-restore">Restaurar canais de demonstração</button>
+          </div>
+          <p class="notice" id="settings-message" role="status" hidden></p>
+          <h3>Biblioteca</h3>
+          <p class="hint">Favoritos e Assistir mais tarde ainda não funcionam. Eles fazem parte da próxima fase.</p>
+        </section>
+
+        <section class="view view-lab" aria-labelledby="lab-title">
+          <h2 id="lab-title">Testes de rolagem</h2>
+          <p class="hint">Aponte para cada área e gire a roda do controle. Os contadores mostram o que o navegador recebeu.</p>
+          <div class="lab">
+            <div>
+              <h3>1. Vertical</h3>
+              <p class="lab-count" id="lab-v-count"></p>
+              <div class="lab-v" id="lab-v" tabindex="0" data-scroll-keys aria-label="Área de rolagem vertical"></div>
+            </div>
+            <div>
+              <h3>2. Horizontal, com a roda mapeada</h3>
+              <p class="lab-count" id="lab-h-count"></p>
+              <div class="lab-h" id="lab-h" data-nav-row></div>
+              <h3>3. Horizontal, sem mapeamento</h3>
+              <p class="lab-count" id="lab-n-count"></p>
+              <div class="lab-h" id="lab-n" data-nav-row></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="guide" aria-label="Guia de programação">
+        <div class="guide-scroller" id="guide"></div>
+      </section>
+    </main>
+  </div>
+
+  <aside class="debug" id="debug" aria-label="Diagnóstico" hidden></aside>
+  <noscript>A GNZ.TV precisa de JavaScript para funcionar.</noscript>
+</body>
+</html>
