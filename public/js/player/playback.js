@@ -45,7 +45,10 @@ export class Playback extends EventTarget {
 
   attach(player) {
     this.player = player;
-    if (this.channel) this.tune(this.channel);
+    if (!this.channel) return;
+    // Um vídeo escolhido antes de o player ficar pronto continua valendo.
+    if (this.mode === 'demand') this.load(this.index, 0, null);
+    else this.tune(this.channel);
   }
 
   // ---- Ações -------------------------------------------------------------
@@ -54,7 +57,7 @@ export class Playback extends EventTarget {
   tune(channel) {
     this.channel = channel;
     this.mode = 'tv';
-    let program = channel && programAt(channel.videos, this.now());
+    let program = channel && programAt(channel.videos, this.now(), channel.anchor);
     if (!program) {
       this.clearTimers();
       this.notice = null;
@@ -63,7 +66,7 @@ export class Playback extends EventTarget {
       return this.emit();
     }
     if (program.end - this.now() < NEAR_END * 1000) {
-      program = { ...programAt(channel.videos, program.end), offset: 0 };
+      program = { ...programAt(channel.videos, program.end, channel.anchor), offset: 0 };
     }
     if (this.hasFailed(program.video.id)) return this.playSubstitute(program.index);
     this.load(program.index, program.offset, program.start);
@@ -72,7 +75,9 @@ export class Playback extends EventTarget {
   /** Troca os dados do canal atual sem interromper o vídeo, se ele ainda existir. */
   replaceChannel(channel) {
     const current = this.video && this.video.id;
-    const index = channel.videos.findIndex((v) => v.id === current);
+    // O mesmo vídeo pode aparecer várias vezes: prefere a posição da grade.
+    const program = programAt(channel.videos, this.now(), channel.anchor);
+    const index = program && program.video.id === current ? program.index : channel.videos.findIndex((v) => v.id === current);
     if (index < 0) return this.tune(channel);
     this.channel = channel;
     this.index = index;
@@ -201,7 +206,7 @@ export class Playback extends EventTarget {
     if (this.suspended || !this.channel) return;
     const next = (this.index + 1) % this.channel.videos.length;
     if (this.mode === 'demand') return this.load(next, 0, null);
-    const program = programAt(this.channel.videos, this.now());
+    const program = programAt(this.channel.videos, this.now(), this.channel.anchor);
     // Acabou antes do fim do seu horário (duração errada no JSON ou usuário
     // adiantou o vídeo): recarregar o mesmo ponto criaria um ciclo sem fim.
     if (program && program.start === this.slotStart) {

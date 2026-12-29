@@ -27,7 +27,6 @@ export function isPlayable(item, country) {
   const region = contentDetails.regionRestriction || {};
   if (!status.embeddable || status.privacyStatus !== 'public') return false;
   if (item.liveStreamingDetails || (snippet.liveBroadcastContent || 'none') !== 'none') return false;
-  if (contentDetails.contentRating && contentDetails.contentRating.ytRating === 'ytAgeRestricted') return false;
   if (country && region.blocked && region.blocked.includes(country)) return false;
   if (country && region.allowed && !region.allowed.includes(country)) return false;
   return parseDuration(contentDetails.duration) > 0;
@@ -46,6 +45,12 @@ function apiError(status, body) {
     return new ImportError(500, 'key', 'A chave não tem acesso à YouTube Data API v3. Confira se a API está ativada e as restrições da chave.');
   }
   return new ImportError(502, 'youtube', `O YouTube respondeu com erro (${status}). Tente novamente.`);
+}
+
+/** Foto do canal: só aceita os endereços de imagem do YouTube. */
+function channelPhoto({ thumbnails = {} }) {
+  const { url } = thumbnails.medium || thumbnails.default || {};
+  return /^https:\/\/yt3\.(ggpht|googleusercontent)\.com\//.test(url) ? url : null;
 }
 
 export async function importChannel(input, { key, country = null, fetch = globalThis.fetch }) {
@@ -108,5 +113,5 @@ export async function importChannel(input, { key, country = null, fetch = global
   if (!videos.length) {
     throw new ImportError(422, 'empty', `${channel.snippet.title} não tem vídeos que possam tocar aqui (Shorts e lives não contam).`);
   }
-  return { youtubeId: channel.id, title: channel.snippet.title, videos };
+  return { youtubeId: channel.id, title: channel.snippet.title, photo: channelPhoto(channel.snippet), videos };
 }

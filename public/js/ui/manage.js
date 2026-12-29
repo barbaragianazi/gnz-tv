@@ -1,7 +1,9 @@
 // Cadastro, edição e exclusão de canais.
 import { parseChannelUrl } from '../core/youtube-url.js';
-import { $, el, setText, showNotice } from './dom.js';
+import { NO_SECTION } from '../data/repository.js';
+import { $, avatar, el, hhmm, iconButton, setText, showNotice } from './dom.js';
 
+const SUGGESTED = ['Notícias', 'Tecnologia', 'Psicologia', 'Culinária', 'Música', 'Filmes', 'Ciência', 'Esportes', 'Humor'];
 const NO_KEY = 'O canal está salvo, mas o servidor ainda não tem a chave do YouTube. Enquanto isso, ele toca vídeos de demonstração.';
 
 export function createManage({ repository, onChanged }) {
@@ -9,17 +11,47 @@ export function createManage({ repository, onChanged }) {
   const urlInput = $('input-url');
   const nameInput = $('input-name');
   const feedback = $('url-feedback');
+  const sectionInput = $('input-section');
+  let section = '';      // escolhida no formulário
   let editing = null;
   let confirming = null;
   let channels = [];
   let opener = null;
   let saving = false;
   const refreshing = new Set();
+  let messageTimer = 0;
+
+  /** Confirmações somem sozinhas; avisos e erros ficam até a próxima ação. */
+  function say(text, success = false) {
+    clearTimeout(messageTimer);
+    showNotice($('manage-message'), text, success);
+    if (text && success) messageTimer = setTimeout(() => showNotice($('manage-message'), null), 6000);
+  }
 
   function setFeedback(text, isError = false) {
     setText(feedback, text);
     feedback.classList.toggle('error', isError);
     urlInput.setAttribute('aria-invalid', String(isError));
+  }
+
+  /** Botões em vez de lista suspensa: funcionam igual com controle, toque e mouse. */
+  function renderSections() {
+    const used = channels.map((c) => c.section).filter((s) => s !== NO_SECTION);
+    const names = [...new Set([...used, ...SUGGESTED])];
+    const custom = !sectionInput.hidden;
+    const choose = (value, other) => {
+      section = value;
+      sectionInput.hidden = !other;
+      renderSections();
+      const pressed = $('section-options').querySelector('[aria-pressed="true"]');
+      if (other) sectionInput.focus();
+      else if (pressed) pressed.focus();
+    };
+    $('section-options').replaceChildren(
+      el('button', { text: 'Nenhuma', 'aria-pressed': String(!custom && !section), onclick: () => choose('', false) }),
+      ...names.map((name) => el('button', { text: name, 'aria-pressed': String(!custom && section === name), onclick: () => choose(name, false) })),
+      el('button', { text: 'Criar outra', 'aria-pressed': String(custom), onclick: () => choose('', true) }),
+    );
   }
 
   function openForm(channel = null) {
@@ -32,8 +64,12 @@ export function createManage({ repository, onChanged }) {
     $('field-url').hidden = !!channel && channel.kind === 'demo';
     urlInput.value = channel ? channel.url || '' : '';
     nameInput.value = channel ? channel.name : '';
+    section = channel && channel.section !== NO_SECTION ? channel.section : '';
+    sectionInput.value = '';
+    sectionInput.hidden = true;
+    renderSections();
     setFeedback('');
-    showNotice($('manage-message'), null);
+    say(null);
     const first = $('field-url').hidden ? nameInput : urlInput;
     first.focus();
     form.scrollIntoView({ block: 'nearest' });
@@ -61,19 +97,20 @@ export function createManage({ repository, onChanged }) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (saving) return;
-    const values = { url: urlInput.value, name: nameInput.value };
+    const values = { url: urlInput.value, name: nameInput.value, section: sectionInput.hidden ? section : sectionInput.value };
     if (!$('field-url').hidden) {
       const parsed = parseChannelUrl(values.url);
       if (!parsed.ok) { setFeedback(parsed.error, true); return urlInput.focus(); }
     }
     const target = editing;
+    const before = new Set(channels.map((c) => c.id));
     saving = true;
     setText($('btn-save'), 'Buscando vídeos…');
     try {
       if (target) await repository.updateChannel(target.id, values);
       else await repository.addChannel(values);
     } catch (error) {
-      if ($('field-url').hidden) return showNotice($('manage-message'), error.message);
+      if ($('field-url').hidden) return say(error.message);
       setFeedback(error.message, true);
       return urlInput.focus();
     } finally {
@@ -82,9 +119,10 @@ export function createManage({ repository, onChanged }) {
     }
     await onChanged();
     if (editing === target) closeForm();
-    const saved = target ? channels.find((c) => c.id === target.id) : channels[channels.length - 1];
-    if (saved && saved.simulated) showNotice($('manage-message'), NO_KEY);
-    else showNotice($('manage-message'), target ? 'Alterações salvas.' : `${saved.name} salvo com ${saved.videos.length} vídeos.`, true);
+    // Os canais são agrupados por categoria, então o novo nem sempre é o último.
+    const saved = channels.find((c) => (target ? c.id === target.id : !before.has(c.id)));
+    if (saved && saved.simulated) say(NO_KEY);
+    else say(target ? 'Alterações salvas.' : `${saved.name} salvo com ${saved.videoCount} vídeos.`, true);
   });
   $('btn-add').addEventListener('click', () => openForm());
   $('btn-cancel').addEventListener('click', closeForm);
@@ -96,9 +134,9 @@ export function createManage({ repository, onChanged }) {
     try {
       const done = await repository.refreshChannel(channel.id);
       await onChanged();
-      showNotice($('manage-message'), done ? `Vídeos de ${channel.name} atualizados.` : NO_KEY, done);
+      say(done ? `Vídeos de ${channel.name} atualizados.` : NO_KEY, done);
     } catch (error) {
-      showNotice($('manage-message'), `${channel.name}: ${error.message}`);
+      say(`${channel.name}: ${error.message}`);
     } finally {
       refreshing.delete(channel.id);
       render();
@@ -106,11 +144,19 @@ export function createManage({ repository, onChanged }) {
   }
 
   const describe = (c) => {
-    if (c.kind === 'demo') return 'Canal de demonstração';
-    const link = c.url.replace('https://www.', '');
-    if (c.simulated) return `${link} (tocando vídeos de demonstração)`;
-    const when = new Date(c.fetchedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    return `${link}, ${c.videos.length} vídeos, atualizado em ${when}`;
+    const parts = [];
+    if (c.section !== NO_SECTION) parts.push(c.section);
+    if (c.simulated) parts.push('tocando vídeos de demonstração');
+    else {
+      const total = c.kind === 'demo' ? c.videos.length : c.videoCount;
+      parts.push(`${total} ${total === 1 ? 'vídeo' : 'vídeos'}`);
+    }
+    if (c.kind === 'user' && !c.simulated) {
+const when = new Date(c.fetchedAt);
+      const today = when.toDateString() === new Date().toDateString();
+      parts.push(today ? `atualizado hoje às ${hhmm(when)}` : `atualizado em ${when.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`);
+    }
+    return parts.join(', ');
   };
 
   async function remove(channel) {
@@ -124,11 +170,11 @@ export function createManage({ repository, onChanged }) {
     try {
       await repository.deleteChannel(channel.id);
     } catch (error) {
-      return showNotice($('manage-message'), `Não foi possível excluir: ${error.message}`);
+      return say(`Não foi possível excluir: ${error.message}`);
     }
     await onChanged();
     $('btn-add').focus();
-    showNotice($('manage-message'), `${channel.name} foi excluído.`, true);
+    say(`${channel.name} foi excluído.`, true);
   }
 
   function focusKey(key) {
@@ -136,20 +182,32 @@ export function createManage({ repository, onChanged }) {
     if (node) node.focus();
   }
 
+  function item(c) {
+    const asking = confirming === c.id;
+    const busy = refreshing.has(c.id);
+    const actions = asking ? [
+      el('button', { 'data-key': `del-${c.id}`, 'aria-label': `Confirmar exclusão de ${c.name}`, class: 'danger', text: 'Excluir', onclick: () => remove(c) }),
+      el('button', { text: 'Manter', onclick: () => { confirming = null; render(); focusKey(`del-${c.id}`); } }),
+    ] : [
+      c.kind === 'user' ? iconButton('i-refresh', busy ? 'Atualizando…' : 'Atualizar vídeos', { 'data-key': `ref-${c.id}`, 'aria-label': `Atualizar vídeos de ${c.name}`, 'aria-busy': String(busy), onclick: () => refresh(c) }) : '',
+      iconButton('i-edit', 'Editar', { 'data-key': `edit-${c.id}`, 'aria-label': `Editar ${c.name}`, onclick: () => openForm(c) }),
+      iconButton('i-trash', 'Excluir', { 'data-key': `del-${c.id}`, 'aria-label': `Excluir ${c.name}`, onclick: () => remove(c) }),
+    ];
+    return el('li', {}, avatar(c),
+      el('div', { class: 'manage-text' }, el('strong', { text: c.name }), el('small', { text: asking ? 'Excluir este canal?' : describe(c) })),
+      el('div', { class: 'manage-actions' }, ...actions));
+  }
+
   function render() {
     // Redesenhar troca os botões: devolve o foco ao equivalente.
     const focused = $('manage-list').contains(document.activeElement) ? document.activeElement.dataset.key : null;
-    $('manage-list').replaceChildren(...channels.map((c) => {
-      const asking = confirming === c.id;
-      return el('li', {},
-        el('div', {}, el('strong', { text: c.name }),
-          el('small', { text: describe(c) })),
-        el('div', { class: 'row' },
-          el('button', { 'data-key': `edit-${c.id}`, 'aria-label': `Editar ${c.name}`, text: 'Editar', onclick: () => openForm(c) }),
-          c.kind === 'user' ? el('button', { 'data-key': `ref-${c.id}`, 'aria-label': `Atualizar vídeos de ${c.name}`, text: refreshing.has(c.id) ? 'Atualizando…' : 'Atualizar vídeos', onclick: () => refresh(c) }) : '',
-          el('button', { 'data-key': `del-${c.id}`, 'aria-label': asking ? `Confirmar exclusão de ${c.name}` : `Excluir ${c.name}`, class: asking ? 'danger' : '', text: asking ? 'Confirmar exclusão' : 'Excluir', onclick: () => remove(c) }),
-          asking ? el('button', { text: 'Manter', onclick: () => { confirming = null; render(); focusKey(`del-${c.id}`); } }) : ''));
-    }));
+    const users = channels.filter((c) => c.kind === 'user');
+    const demos = channels.filter((c) => c.kind === 'demo');
+    $('manage-list').replaceChildren(
+      el('h3', { text: 'Seus canais' }),
+      users.length ? el('ul', {}, ...users.map(item)) : el('p', { class: 'hint', text: 'Nenhum ainda. Selecione Adicionar canal e cole um link do YouTube.' }),
+      ...(demos.length ? [el('h3', { text: 'Demonstração' }), el('ul', {}, ...demos.map(item))] : []),
+    );
     if (focused) focusKey(focused);
   }
 

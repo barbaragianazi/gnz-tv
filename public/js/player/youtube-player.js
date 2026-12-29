@@ -9,8 +9,8 @@ export const ERROR_TEXT = {
   2: 'ID de vídeo inválido',
   5: 'erro no player HTML5',
   100: 'vídeo removido ou privado',
-  101: 'incorporação não permitida pelo autor',
-  150: 'incorporação não permitida pelo autor',
+  101: 'o YouTube não permite tocar este vídeo fora do site dele',
+  150: 'o YouTube não permite tocar este vídeo fora do site dele',
   153: 'o YouTube não recebeu a identificação do site (cabeçalho Referer)',
 };
 

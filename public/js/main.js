@@ -1,13 +1,14 @@
 // Monta a aplicação: cria os módulos e liga uns aos outros.
 import { createLocalStorage } from './data/storage.js';
-import { createRepository } from './data/repository.js';
+import { buildMixes } from './core/lineup.js';
+import { createRepository, NO_SECTION } from './data/repository.js';
 import { importChannel } from './data/importer.js';
-import { createYouTubePlayer } from './player/youtube-player.js';
+import { createYouTubePlayer, STATE } from './player/youtube-player.js';
 import { Playback } from './player/playback.js';
 import { ImmersiveTimer } from './nav/immersive.js';
 import { createFocus } from './nav/focus.js';
-import { mapWheelToHorizontal } from './nav/wheel.js';
 import { createGuide } from './ui/guide.js';
+import { createSections } from './ui/sections.js';
 import { createWatch } from './ui/watch.js';
 import { createManage } from './ui/manage.js';
 import { createLab } from './ui/lab.js';
@@ -25,6 +26,7 @@ const log = (type, text) => diagnostics && diagnostics.log(type, text);
 let repository;
 let settings;
 let channels = [];
+let mixes = []; // um canal por categoria, alternando os canais dela
 
 // ---------- Player ----------
 const playback = new Playback({ log });
@@ -37,19 +39,25 @@ const immersive = new ImmersiveTimer({
   canCollapse: () => autoImmersive() && canImmerse() && playback.isPlaying && !playback.notice,
   onChange(active) {
     if (active) {
-      focusBefore = document.activeElement;
+      focusBefore = document.activeElement === playback.iframe ? focusOutsideFrame : document.activeElement;
       scrollBefore = $('stage').scrollTop;
     }
     html.classList.toggle('immersive', active);
+    if (active) holdFocus();
     if (!active) {
       touchFull = false;
       html.classList.remove('touch-full', 'rotate');
       $('stage').scrollTop = scrollBefore;
       if (focusBefore && focusBefore.isConnected && isVisible(focusBefore)) focusBefore.focus({ preventScroll: true });
+      else if (isTv()) $('btn-play').focus({ preventScroll: true });
     }
     log('imersivo', active ? 'interface recolhida' : `interface restaurada por ${immersive.lastSource}`);
   },
 });
+/** Com a interface recolhida na TV, mantém as teclas do controle no app. */
+function holdFocus() {
+  if (isTv() && immersive.active && document.activeElement !== $('key-catcher')) $('key-catcher').focus({ preventScroll: true });
+}
 const canImmerse = () => document.body.dataset.view === 'watch' && !isTyping() && !document.hidden;
 const isWide = () => isTv() || innerWidth >= 1024;
 // Sem escolha do usuário: ligado em TV e desktop, desligado em telas pequenas.
@@ -63,21 +71,68 @@ function tune(channel) {
   if (channel) repository.saveSettings({ lastChannelId: channel.id }).catch((e) => log('erro', e.message));
 }
 
+// Seção escolhida nas abas (null = Todos). Filtra o que aparece, sem trocar o
+// canal que está tocando; Canal + e Canal − passam a andar dentro dela.
+let section = null;
+const visibleChannels = () => (settings.byCategory ? mixes : section ? channels.filter((c) => c.section === section) : channels);
+
+/** Escolher de novo o canal que já está no ar não recarrega o vídeo. */
+function selectChannel(channel) {
+  const same = playback.channel && playback.channel.id === channel.id && playback.mode === 'tv';
+  if (same && playback.isPlaying && Math.abs(playback.drift) < 15) openIfPlaying();
+  else tune(channel);
+}
+
+// Na TV, escolher algo no guia abre o vídeo na tela toda assim que ele começa.
+// Se a pessoa continuar navegando enquanto carrega, o painel permanece aberto.
+let openPending = false;
+function openWhenPlaying() { openPending = isTv(); }
+function openIfPlaying() {
+  if (!openPending || playback.playerState !== STATE.PLAYING) return;
+  if (watch.introducing) return setTimeout(openIfPlaying, 200); // o nome do canal aparece antes
+  openPending = false;
+  if (canImmerse() && !playback.notice) setTimeout(() => immersive.collapse(), 0);
+}
+
 function stepChannel(delta) {
-  if (!channels.length) return;
-  const index = channels.findIndex((c) => playback.channel && c.id === playback.channel.id);
-  tune(channels[(index + delta + channels.length) % channels.length]);
+  const list = visibleChannels();
+  if (!list.length) return;
+  const index = list.findIndex((c) => playback.channel && c.id === playback.channel.id);
+  if (index < 0) return tune(list[delta > 0 ? 0 : list.length - 1]);
+  tune(list[(index + delta + list.length) % list.length]);
+}
+
+function showSection(name) {
+  const names = [...new Set(channels.map((c) => c.section))];
+  section = names.includes(name) ? name : null;
+  sections.render(names, section, settings.byCategory);
+  guide.setChannels(visibleChannels(), {
+    withSections: !section && names.length > 1,
+    empty: settings.byCategory
+      ? 'Nenhuma categoria ainda. Em Canais, edite um canal e escolha a categoria dele.'
+      : 'Nenhum canal. Em Canais, selecione Adicionar canal.',
+  });
+  watch.refresh();
+  guide.setCurrent(playback.channel);
+}
+
+/** Assistir por canal ou por categoria. O que está tocando não muda. */
+function browse(byCategory) {
+  settings.byCategory = byCategory;
+  repository.saveSettings({ byCategory }).catch((e) => log('erro', e.message));
+  $('guide').scrollTop = 0;
+  showSection(section);
 }
 
 async function refreshChannels() {
   channels = await repository.getChannels();
-  guide.setChannels(channels);
+  mixes = buildMixes(channels, NO_SECTION);
   manage.setChannels(channels);
-  const same = playback.channel && channels.find((c) => c.id === playback.channel.id);
+  const all = [...channels, ...mixes];
+  const same = playback.channel && all.find((c) => c.id === playback.channel.id);
   if (same) playback.replaceChannel(same); // não interrompe o vídeo atual
-  else tune(channels.find((c) => c.id === settings.lastChannelId) || channels[0] || null);
-  watch.setChannels(channels);
-  guide.setCurrent(playback.channel);
+  else tune(all.find((c) => c.id === settings.lastChannelId) || channels[0] || null);
+  showSection(section);
 }
 
 /** Renova em segundo plano os canais com mais de 12 horas. */
@@ -96,6 +151,7 @@ async function refreshStale() {
 // ---------- Interface ----------
 let guide;
 let watch;
+let sections;
 let manage;
 const focus = createFocus({ defaultElement: () => (document.body.dataset.view === 'watch' ? $('btn-play') : document.querySelector('.tabs [aria-current="page"]')) });
 
@@ -124,7 +180,26 @@ function syncPlayerVisibility() {
 
 const isTouch = () => !isTv() && matchMedia('(pointer: coarse)').matches;
 
+/**
+ * Esconde a barra do navegador da TV. Nenhum navegador permite isso sem uma
+ * ação do usuário, então acontece na primeira tecla ou clique. Uma vez só:
+ * se o usuário sair da tela cheia, a escolha dele é respeitada.
+ */
+let autoFullscreenDone = false;
+function autoFullscreen() {
+  if (autoFullscreenDone || !isTv() || !settings || !settings.tvFullscreen || isTyping()) return;
+  autoFullscreenDone = true;
+  if (document.fullscreenElement || !html.requestFullscreen) return;
+  html.requestFullscreen().catch((error) => log('erro', `tela cheia automática: ${error.message}`));
+}
+
 function toggleFullscreen() {
+  autoFullscreenDone = true;
+  // Na TV a barra já pode estar escondida: o botão só recolhe a interface.
+  if (isTv() && document.fullscreenElement) {
+    setTimeout(() => immersive.collapse(), 0);
+    return;
+  }
   if (document.fullscreenElement) {
     document.exitFullscreen().catch((error) => log('erro', `tela cheia: ${error.message}`));
     return;
@@ -154,7 +229,7 @@ function exitTouchFull() {
 /** Deita a tela no celular. Vale também para o botão do próprio player. */
 async function onFullscreenChange() {
   const element = document.fullscreenElement;
-  setText($('btn-fullscreen'), element ? 'Sair da tela cheia' : 'Tela cheia');
+  setText($('btn-fullscreen').querySelector('.tip'), element && !isTv() ? 'Sair da tela cheia' : 'Tela cheia');
   if (!element) return immersive.activity('saída da tela cheia');
   if (!isTouch()) return;
   try {
@@ -168,6 +243,8 @@ async function onFullscreenChange() {
 function bindSettings() {
   const show = () => {
     $('set-tv').setAttribute('aria-checked', String(isTv()));
+    $('set-fullscreen').hidden = !isTv();
+    $('set-fullscreen').setAttribute('aria-checked', String(settings.tvFullscreen));
     $('set-immersive').setAttribute('aria-checked', String(autoImmersive()));
     $('set-wheel').setAttribute('aria-checked', String(settings.wheelHorizontal));
     $('set-debug').setAttribute('aria-checked', String(diagnostics.enabled));
@@ -193,6 +270,12 @@ function bindSettings() {
     const url = new URL(location.href);
     url.searchParams.delete('modo');
     location.replace(url);
+  });
+  $('set-fullscreen').addEventListener('click', () => {
+    save({ tvFullscreen: !settings.tvFullscreen });
+    autoFullscreenDone = !settings.tvFullscreen;
+    if (settings.tvFullscreen) autoFullscreen();
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   });
   $('set-immersive').addEventListener('click', () => save({ immersive: !autoImmersive() }));
   $('set-wheel').addEventListener('click', () => save({ wheelHorizontal: !settings.wheelHorizontal }));
@@ -220,9 +303,12 @@ const MEDIA = {
   179: () => playback.togglePlay(),
   417: () => playback.step(1),
   412: () => playback.step(-1),
-  33: () => stepChannel(1),  // PageUp: usada como Canal + em alguns controles
-  34: () => stepChannel(-1),
+  // Canal + e Canal −: o código varia conforme a TV e o navegador.
+  33: () => stepChannel(1), 427: () => stepChannel(1), 166: () => stepChannel(1),
+  34: () => stepChannel(-1), 428: () => stepChannel(-1), 167: () => stepChannel(-1),
 };
+const MEDIA_NAMES = { ChannelUp: 33, ChannelDown: 34, PageUp: 33, PageDown: 34 };
+const mediaAction = (event) => MEDIA[MEDIA_NAMES[event.key] || event.keyCode];
 
 let lastPop = 0;
 function goBack() {
@@ -233,12 +319,25 @@ function goBack() {
   setTimeout(() => { if (lastPop < pressed && document.body.dataset.view !== 'watch') history.back(); }, 120);
 }
 
+/** Canal + e Canal − em tela cheia: mostra o nome do canal e volta ao vídeo. */
+function runMedia(action, reopen) {
+  const before = playback.channel;
+  action();
+  if (reopen && playback.channel !== before) openWhenPlaying();
+}
+
+const keysDown = new Set();
 addEventListener('keydown', (event) => {
   if (MODIFIERS.includes(event.key)) return;
+  keysDown.add(event.keyCode);
+  const wasOpening = openPending;
+  openPending = false; // um OK no guia volta a ligar, no clique que vem depois
+  if (!BACK_CODES.includes(event.keyCode)) autoFullscreen();
   const wasCollapsed = immersive.activity('teclado');
   const code = event.keyCode;
   const inWatch = document.body.dataset.view === 'watch';
-  if (inWatch && MEDIA[code] && !isTyping()) { event.preventDefault(); return MEDIA[code](); }
+  const media = mediaAction(event);
+  if (inWatch && media && !isTyping()) { event.preventDefault(); return runMedia(media, wasCollapsed || wasOpening); }
   // Interface recolhida: a primeira tecla apenas a traz de volta.
   if (wasCollapsed) { event.preventDefault(); return event.stopPropagation(); }
   if (BACK_CODES.includes(code)) {
@@ -247,9 +346,19 @@ addEventListener('keydown', (event) => {
   }
   if (focus.handleKey(event)) return;
   if (inWatch && !isTyping() && !event.ctrlKey && !event.altKey && !event.metaKey && /^[1-9]$/.test(event.key)) {
-    const channel = channels[event.key - 1];
+    const channel = visibleChannels()[event.key - 1];
     if (channel) tune(channel);
   }
+}, true);
+
+// Alguns navegadores de TV entregam só o keyup. Se a tecla foi "solta" sem ter
+// sido "apertada", ela ainda vale para trazer a interface de volta.
+addEventListener('keyup', (event) => {
+  if (keysDown.delete(event.keyCode) || MODIFIERS.includes(event.key)) return;
+  const media = mediaAction(event);
+  const reopen = openPending || immersive.active;
+  if (immersive.active) immersive.activity('tecla solta');
+  if (media && document.body.dataset.view === 'watch' && !isTyping()) runMedia(media, reopen);
 }, true);
 
 addEventListener('popstate', (event) => {
@@ -278,7 +387,7 @@ addEventListener('mousemove', onPointerMove, { passive: true });
 addEventListener('mouseover', onPointerMove, { passive: true });
 addEventListener('wheel', () => interact('roda'), { passive: true });
 addEventListener('pointerdown', () => interact('clique'), { passive: true });
-addEventListener('click', () => interact('clique'));
+addEventListener('click', () => { interact('clique'); autoFullscreen(); });
 // Evento próprio do webOS: cursor reapareceu, mesmo que sobre o vídeo.
 document.addEventListener('cursorStateChange', (event) => {
   if (event.detail && event.detail.visibility) interact('cursor da LG');
@@ -308,20 +417,20 @@ async function start() {
   repository = createRepository({ storage, importChannel, demoChannels: (await response.json()).channels });
   settings = await repository.getSettings();
 
-  guide = createGuide({ onTune: tune, onPick: (channel, index) => playback.playOnDemand(channel, index) });
+  guide = createGuide({
+    onTune: (channel) => { openWhenPlaying(); selectChannel(channel); },
+    onPick: (channel, index) => { openWhenPlaying(); playback.playOnDemand(channel, index); },
+    wheelEnabled: () => settings.wheelHorizontal,
+  });
   watch = createWatch({
     playback,
-    onTune: tune,
     onChannelStep: stepChannel,
     onFullscreen: toggleFullscreen,
   });
+  sections = createSections({ onSelect: showSection, onBrowse: browse });
   manage = createManage({ repository, onChanged: refreshChannels });
   createLab();
-  mapWheelToHorizontal(guide.element, {
-    enabled: () => settings.wheelHorizontal,
-    except: '.guide-channel, .guide-corner', // sobre os nomes, a roda rola na vertical
-  });
-  playback.addEventListener('change', () => guide.setCurrent(playback.channel));
+  playback.addEventListener('change', () => { guide.setCurrent(playback.channel); openIfPlaying(); });
 
   diagnostics.setEnabled(params.get('debug') === 'true');
   bindSettings();
@@ -340,6 +449,7 @@ async function start() {
     if (playback.player) playback.muted = !!playback.player.isMuted();
     watch.render();
     guide.update();
+    holdFocus();
   };
   tick();
   setInterval(tick, 1000);

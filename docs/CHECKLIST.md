@@ -7,9 +7,9 @@ Marque com `x` o que passou. Se falhar, anote o que aconteceu e o nome da foto d
 Data: ____  Motor (linha do diagnóstico): ____  Viewport: ____
 
 ### Reprodução
-- [ ] O endereço sem `?modo=tv` abre direto na interface de TV
-- [ ] O vídeo começa sozinho, **no meio**, no ponto da programação
-- [ ] Há som, ou aparece o aviso com o botão Ativar som, e ele funciona
+- [x] O endereço sem `?modo=tv` abre direto na interface de TV
+- [x] O vídeo começa sozinho, **no meio**, no ponto da programação
+- [x] Há som, ou aparece o aviso com o botão Ativar som, e ele funciona
 - [ ] Pausar e Reproduzir
 - [ ] Canal + e Canal −
 - [ ] Próximo e Vídeo anterior começam do zero e mostram "Sob demanda"
@@ -19,11 +19,16 @@ Data: ____  Motor (linha do diagnóstico): ____  Viewport: ____
 
 ### Setas e botões
 - [ ] As setas chegam a todos os botões, abas e programas
+- [ ] Dá para entender cada ícone, e o nome aparece embaixo do ícone em foco
+- [ ] Escolher um canal ou programa no guia abre o vídeo em tela cheia
+- [ ] Por categoria: a programação alterna os canais da categoria, e Canal + / − troca de categoria
+- [ ] Ao trocar de canal, o nome aparece grande antes de o vídeo abrir
+- [ ] Os canais importados mostram a foto do YouTube
 - [ ] O item em foco é visível do sofá
 - [ ] OK aciona o item em foco
-- [ ] Voltar, em Canais, retorna a Assistir (keyCode registrado: ____)
+- [x] Voltar, em Canais, retorna a Assistir (keyCode registrado: ____)
 - [ ] Voltar, em Assistir: o que acontece? ____
-- [ ] Botões de canal do controle: algum keyCode aparece? ____
+- [ ] Canal + e Canal − **do controle** trocam o canal (se não, algum keyCode aparece no diagnóstico? ____)
 
 ### Ponteiro e roda
 - [ ] O foco acompanha o ponteiro
@@ -32,11 +37,13 @@ Data: ____  Motor (linha do diagnóstico): ____  Viewport: ____
 - [ ] Testes, área 1: wheel ____ scroll ____
 - [ ] Testes, área 2: wheel ____ scroll ____
 - [ ] Testes, área 3: wheel ____ scroll ____
-- [ ] A roda move o guia na horizontal
-- [ ] Sobre os nomes dos canais, a roda rola na vertical (cadastre 3 ou mais canais antes)
+- [x] A roda move o guia na horizontal
+- [x] Sobre os nomes dos canais, a roda rola na vertical (cadastre 3 ou mais canais antes)
 
 ### Modo imersivo e tela cheia
 - [ ] A interface some após 5 segundos sem interação
+- [ ] A barra do navegador some na primeira tecla
+- [ ] Setas e OK trazem a interface de volta em tela cheia (falhou no 1º teste; corrigido, reconferir)
 - [ ] A primeira tecla só traz a interface de volta
 - [ ] O ponteiro na borda da tela traz a interface de volta
 - [ ] O ponteiro sobre o vídeo traz a interface de volta? (sim / não) ____
@@ -53,6 +60,7 @@ Data: ____  Motor (linha do diagnóstico): ____  Viewport: ____
 - [ ] O vídeo começa no ponto da programação
 - [ ] Som, tela cheia e controles do player do YouTube
 - [ ] Gerenciar canais sem interromper o vídeo
+- [ ] O guia aparece sem rolar a página, e nada cobre o vídeo
 
 ## Importação de vídeos (com a chave configurada)
 - [ ] Um canal com link @ salva e mostra os vídeos reais
@@ -71,3 +79,4 @@ Data: ____  Motor (linha do diagnóstico): ____  Viewport: ____
 ## Verificado de forma automatizada (Windows)
 
 `npm test` cobre programação, modos, erros, links, cadastro, foco, roda e temporizador. A interface foi testada no Chrome 159 e no Chromium 94, com eventos simulados. Isso **não** equivale a um teste no webOS.
+- [ ] O ícone da GNZ.TV aparece na aba e ao adicionar o site à tela inicial

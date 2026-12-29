@@ -35,6 +35,15 @@ input {
 input::placeholder { color: #8f9585; opacity: 1; }
 input[aria-invalid="true"] { border-color: var(--error); }
 
+/* Barras de rolagem finas, nas cores do projeto. */
+::-webkit-scrollbar { width: .625rem; height: .625rem; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: #5b6153; background-clip: padding-box; border: 2px solid transparent; border-radius: 1rem; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--lime); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #5b6153 transparent; } }
+
+.new { display: inline-block; margin-right: .4em; padding: 0 .4em; border-radius: .25em; background: var(--lime); color: var(--on-lime); font-size: .75em; font-weight: 700; line-height: 1.5; vertical-align: .1em; }
+
 .muted, .hint { color: var(--text-2); }
 .hint { max-width: 65ch; }
 .hint strong { color: var(--text); }

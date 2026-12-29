@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { ANCHOR, programAt, programsBetween } from '../public/js/core/schedule.js';
+import { buildLineup, buildMixes, isNew } from '../public/js/core/lineup.js';
 import { parseChannelUrl } from '../public/js/core/youtube-url.js';
 import { createRepository } from '../public/js/data/repository.js';
 import { pickNext } from '../public/js/nav/spatial.js';
@@ -142,4 +143,62 @@ test('imersivo: recolhe, respeita impedimento e restaura', (t) => {
   assert.deepEqual(changes, [true]);
   assert.equal(timer.activity('mouse'), true);
   assert.deepEqual(changes, [true, false]);
+});
+
+test('vídeos novos vêm todos primeiro, em ordem estável', () => {
+  const now = Date.UTC(2026, 5, 20);
+  const make = (id, days) => ({ id, duration: 60, publishedAt: new Date(now - days * 86400000).toISOString() });
+  const list = [make('n2', 6), make('n1', 1), ...Array.from({ length: 12 }, (_, i) => make(`v${i}`, 8 + i))];
+  const lineup = buildLineup(list, { seed: 's', now }).map((v) => v.id);
+  assert.deepEqual(lineup.slice(0, 2), ['n1', 'n2']);
+  assert.equal(new Set(lineup).size, 14);
+  assert.equal(lineup.length, 14);
+  assert.deepEqual(buildLineup(list, { seed: 's', now }).map((v) => v.id), lineup);
+  assert.ok(!isNew({ id: 'demo' }) && !isNew(make('f', -1), now));
+});
+
+test('programação recomeça na âncora do canal', () => {
+  const anchor = ANCHOR + 12345000;
+  assert.deepEqual([programAt(videos, anchor, anchor).index, programAt(videos, anchor, anchor).offset], [0, 0]);
+  const list = programsBetween(videos, anchor, anchor + 300000, anchor);
+  assert.deepEqual(list.map((p) => p.index), [0, 1, 0, 1]);
+  assert.equal(programAt(videos, ANCHOR, null).index, 0);
+});
+
+test('seções: agrupa canais, normaliza o nome e deixa Outros por último', async () => {
+  const r = repo();
+  await r.addChannel({ url: 'youtube.com/@aaaa', section: ' tecnologia ' });
+  await r.addChannel({ url: 'youtube.com/@bbbb' });
+  const c = await r.addChannel({ url: 'youtube.com/@cccc', section: 'Tecnologia' });
+  assert.deepEqual((await r.getChannels()).map((x) => x.section), ['Tecnologia', 'Tecnologia', 'Outros', 'Outros']);
+  await r.updateChannel(c.id, { url: c.url, name: 'C', section: 'Culinária' });
+  await r.updateChannel('d1', { name: 'Demo', section: 'Culinária' });
+  assert.deepEqual((await r.getChannels()).map((x) => x.section), ['Culinária', 'Culinária', 'Tecnologia', 'Outros']);
+});
+
+test('repositório: guarda a foto do canal e a busca para canais antigos', async () => {
+  const map = new Map([['channels', { user: [{ id: 'x', url: 'https://www.youtube.com/@x', name: 'X', youtubeId: 'UCx', title: 'X', fetchedAt: 1000, videos: [{ id: 'v', duration: 9 }] }] }]]);
+  const storage = { get: async (k) => map.get(k) || null, set: async (k, v) => void map.set(k, v) };
+  let photo = 'https://yt3.ggpht.com/a';
+  const r = createRepository({ storage, demoChannels: [], now: () => 2000, importChannel: async () => ({ youtubeId: 'UCx', title: 'X', photo, videos: [{ id: 'v', duration: 9 }] }) });
+  assert.deepEqual(await r.getStaleIds(), ['x']);
+  await r.refreshChannel('x');
+  assert.equal((await r.getChannels())[0].photo, photo);
+  photo = undefined; // canal sem foto não pode ser buscado de novo a cada hora
+  await r.refreshChannel('x');
+  assert.deepEqual([(await r.getChannels())[0].photo, await r.getStaleIds()], [null, []]);
+});
+
+test('categorias: alternam um vídeo de cada canal', () => {
+  const make = (name, section, count, extra) => ({ kind: 'user', name, section, anchor: 5, videos: Array.from({ length: count }, (_, i) => ({ id: `${name}${i}`, author: 'yt', duration: 9 })), ...extra });
+  const list = [make('a', 'Psicologia', 8), make('b', 'Psicologia', 6, { anchor: 9 }), make('c', 'Psicologia', 1), make('s', 'Psicologia', 3, { simulated: true }), make('d', 'Música', 2), make('o', 'Outros', 2)];
+  const mixes = buildMixes(list, 'Outros');
+  assert.deepEqual(mixes.map((m) => [m.name, m.details]), [['Psicologia', '3 canais'], ['Música', 'Só d']]);
+  const ids = mixes[0].videos.map((v) => v.id);
+  assert.deepEqual(ids.slice(0, 5), ['a0', 'b0', 'c0', 'a1', 'b1']);
+  assert.deepEqual(ids.slice(-2), ['a7', 'b1']);           // b recomeça para seguir alternando
+  assert.equal(ids.filter((id) => id === 'c0').length, 2); // vídeo único não toca em toda rodada
+  assert.ok(ids.every((id, i) => id !== ids[i + 1] && id[0] !== 's'));
+  assert.deepEqual([mixes[0].anchor, mixes[0].videos[0].author], [9, 'a']);
+  assert.deepEqual(mixes[1].videos.map((v) => v.id), ['d0', 'd1']);
 });

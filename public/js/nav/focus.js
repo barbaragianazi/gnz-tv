@@ -16,12 +16,20 @@ function scrollParent(node) {
   return null;
 }
 
-/** Parte visível do elemento dentro da área de rolagem (null se fora dela). */
-function clippedRect(node, scroller) {
+/**
+ * Parte do elemento que aparece na tela, vista a partir de `from`. Áreas de
+ * rolagem que também contêm `from` não cortam: dentro delas dá para rolar até
+ * o item. Retorna null se ele estiver escondido em outra área.
+ */
+function reachableRect(node, from) {
   const r = node.getBoundingClientRect();
-  if (!scroller) return r;
-  const s = scroller.getBoundingClientRect();
-  const c = { left: Math.max(r.left, s.left), top: Math.max(r.top, s.top), right: Math.min(r.right, s.right), bottom: Math.min(r.bottom, s.bottom) };
+  const c = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  for (let p = scrollParent(node); p; p = scrollParent(p)) {
+    if (p.contains(from) && from !== node) break;
+    const s = p.getBoundingClientRect();
+    c.left = Math.max(c.left, s.left); c.right = Math.min(c.right, s.right);
+    c.top = Math.max(c.top, s.top); c.bottom = Math.min(c.bottom, s.bottom);
+  }
   return c.right - c.left > 2 && c.bottom - c.top > 2 ? c : null;
 }
 
@@ -70,12 +78,20 @@ export function createFocus({ defaultElement }) {
     const items = [];
     for (const node of document.querySelectorAll(FOCUSABLE)) {
       if (node === from || !isVisible(node) || (row && horizontal && row.contains(node))) continue;
-      const scroller = scrollParent(node);
-      // Itens rolados para fora só contam se estiverem na mesma área.
-      const rect = scroller === fromScroller ? node.getBoundingClientRect() : clippedRect(node, scroller);
+      // Ao subir ou descer, as abas de seção contam como uma faixa inteira (senão
+      // o foco as pularia) e se entra pela aba selecionada.
+      const bar = !horizontal && node.closest('.section-bar');
+      if (bar && !bar.contains(from)) {
+        if (node.getAttribute('aria-pressed') !== 'true') continue;
+        const { top, bottom } = bar.getBoundingClientRect();
+        const { left, right } = from.getBoundingClientRect();
+        items.push({ node, rect: { top, bottom, left, right } });
+        continue;
+      }
+      const rect = reachableRect(node, from);
       if (rect) items.push({ node, rect });
     }
-    const next = pickNext(clippedRect(from, fromScroller) || from.getBoundingClientRect(), items, direction);
+    const next = pickNext(reachableRect(from, from) || from.getBoundingClientRect(), items, direction);
     if (next) return focus(next.node);
     if (!horizontal) (fromScroller || document.getElementById('stage')).scrollBy({ top: step * 120 });
   }

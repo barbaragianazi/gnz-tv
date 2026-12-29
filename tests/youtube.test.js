@@ -21,7 +21,7 @@ function fake({ long = true, videos }) {
       const url = new URL(address);
       calls.push({ url, options });
       const name = url.pathname.split('/').pop();
-      if (name === 'channels') return reply(200, { items: [{ id: ID, snippet: { title: 'Canal' }, contentDetails: { relatedPlaylists: { uploads: `UU${ID.slice(2)}` } } }] });
+      if (name === 'channels') return reply(200, { items: [{ id: ID, snippet: { title: 'Canal', thumbnails: { medium: { url: 'https://yt3.ggpht.com/foto' } } }, contentDetails: { relatedPlaylists: { uploads: `UU${ID.slice(2)}` } } }] });
       if (name === 'playlistItems') {
         if (url.searchParams.get('playlistId').startsWith('UULF') && !long) return reply(404, {});
         return reply(200, { items: videos.map((v) => ({ contentDetails: { videoId: v.id } })) });
@@ -40,7 +40,7 @@ test('filtra o que não toca', () => {
   assert.ok(!isPlayable(video('a', { live: true })));
   assert.ok(!isPlayable(video('a', { status: { embeddable: false } })));
   assert.ok(!isPlayable(video('a', { snippet: { liveBroadcastContent: 'upcoming' } })));
-  assert.ok(!isPlayable(video('a', { contentDetails: { contentRating: { ytRating: 'ytAgeRestricted' } } })));
+  assert.ok(isPlayable(video('a', { contentDetails: { contentRating: { ytRating: 'ytAgeRestricted' } } })));
   assert.ok(!isPlayable(video('a', { contentDetails: { regionRestriction: { blocked: ['BR'] } } }), 'BR'));
   assert.ok(!isPlayable(video('a', { contentDetails: { regionRestriction: { allowed: ['US'] } } }), 'BR'));
   assert.ok(isPlayable(video('a', { contentDetails: { regionRestriction: { allowed: ['BR'] } } }), 'BR'));
@@ -50,6 +50,7 @@ test('importa do mais novo para o mais antigo, com a chave só no cabeçalho', a
   const f = fake({ videos: [video('velho'), video('novo', { snippet: { publishedAt: '2026-05-01T00:00:00Z' } }), video('curto', { contentDetails: { duration: 'PT2M' } })] });
   const result = await importChannel('youtube.com/@canal', { key: 'segredo', fetch: f.fetch });
   assert.deepEqual(result.videos.map((v) => v.id), ['novo', 'velho', 'curto']);
+  assert.equal(result.photo, 'https://yt3.ggpht.com/foto');
   assert.equal(f.calls[0].url.searchParams.get('forHandle'), '@canal');
   assert.ok(f.calls.every((c) => !c.url.href.includes('segredo') && c.options.headers['X-Goog-Api-Key'] === 'segredo'));
 });

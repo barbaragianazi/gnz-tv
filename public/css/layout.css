@@ -5,8 +5,8 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 .stage { flex: 1; min-height: 0; overflow-y: auto; }
 
 .top { display: contents; }
-.logo { padding: var(--s2) var(--s4); font-weight: 700; font-size: 1.125rem; }
-.logo span { color: var(--lime); }
+.logo { flex: none; padding: var(--s2) var(--s4); }
+.logo img { display: block; width: auto; height: 1.625rem; }
 .clock { display: none; font-variant-numeric: tabular-nums; }
 .stage { order: 1; }
 .tabs { order: 2; display: flex; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -18,13 +18,47 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 .player-frame { width: 100%; max-width: calc((100vh - 9rem) * 16 / 9); min-width: 200px; aspect-ratio: 16 / 9; }
 .player-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 
+/* Só vira uma coluna de verdade no computador. */
+.side { display: contents; }
 .now, .panel { padding: var(--s4); }
 .now { display: grid; gap: var(--s4); }
 .now-info { display: grid; gap: var(--s1); min-width: 0; }
 .now-info .notice { margin-top: var(--s2); }
-.controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
-.controls button { text-align: center; }
-.controls .primary, .controls .wide { grid-column: 1 / -1; }
+/* Apresentação do canal: ocupa o lugar das informações, fora do player. */
+.now-info { position: relative; }
+.now-info.introducing > :not(.ident) { visibility: hidden; }
+.ident { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: var(--s4); }
+.ident > div { min-width: 0; }
+.ident .avatar { width: 4.5rem; height: 4.5rem; }
+.ident strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .15em; font-size: 2.25rem; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.ident strong.long { font-size: 1.5rem; }
+.ident small { font-size: 1rem; }
+@media (prefers-reduced-motion: no-preference) { .ident { animation: ident .28s ease-out; } @keyframes ident { from { opacity: 0; transform: translateX(-1rem); } } }
+/* Controles: o play manda; canal, som e tela cheia ficam em grupos à parte.
+   No celular o grupo Canal sai: a lista de canais está logo abaixo. */
+.controls { display: grid; grid-template-columns: 2.75rem 1fr 2.75rem; align-items: center; gap: var(--s4) var(--s2); }
+.transport { grid-area: 1 / 2; display: flex; align-items: center; justify-content: center; gap: var(--s4); }
+.channel-step { display: none; align-items: center; background: var(--surface-2); border-radius: 3rem; }
+.channel-step > span { padding: 0 .1rem; font-size: .9375rem; font-weight: 700; }
+.tools { display: contents; }
+#btn-mute { grid-area: 1 / 1; }
+#btn-fullscreen { grid-area: 1 / 3; }
+.return { grid-area: 2 / 1 / auto / -1; flex: 1 0 auto; background: none; border: 1px solid var(--lime); border-radius: 3rem; color: var(--lime); text-align: center; }
+.controls .icon { flex: none; width: 2.75rem; border-radius: 50%; }
+.controls .icon:not(:hover):not(:focus):not(.play):not(.attention) { background: none; }
+.controls .play { width: 3.5rem; height: 3.5rem; background: var(--lime); color: var(--on-lime); }
+.controls .play svg { width: 1.75rem; height: 1.75rem; }
+.controls .play .tip { font-weight: 700; }
+@media (hover: hover) { .controls .play:hover { background: #dfff5c; } }
+.controls .play:focus-visible, html[data-ui="tv"] .controls .play:focus { outline-color: var(--text); }
+.sprite { position: absolute; }
+.icon { position: relative; display: grid; place-items: center; flex: 1 0 2.75rem; padding: 0; }
+.icon svg { width: 1.375rem; height: 1.375rem; fill: currentColor; }
+.icon:disabled { opacity: .4; }
+/* O nome do ícone: sempre lido por leitores de tela, visível ao focar ou apontar. */
+.tip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon:focus-visible .tip, html[data-ui="tv"] .icon:focus .tip { top: calc(100% + .45rem); left: 50%; z-index: 5; width: auto; height: auto; padding: 0 .5em; clip-path: none; transform: translateX(-50%); background: var(--bg); color: var(--text); font-size: .875rem; }
+@media (hover: hover) { html[data-ui="web"] .icon:hover .tip { top: calc(100% + .45rem); left: 50%; z-index: 5; width: auto; height: auto; padding: 0 .5em; clip-path: none; transform: translateX(-50%); background: var(--bg); color: var(--text); font-size: .875rem; } }
 
 .view { display: none; }
 body[data-view="watch"] .view-watch, body[data-view="manage"] .view-manage,
@@ -32,24 +66,47 @@ body[data-view="settings"] .view-settings, body[data-view="lab"] .view-lab { dis
 /* No mobile, as outras seções ocupam a tela (o player é pausado). */
 body:not([data-view="watch"]) .player, body:not([data-view="watch"]) .now, body:not([data-view="watch"]) .guide { display: none; }
 
-.channel-list { display: flex; gap: var(--s2); overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: var(--s1) var(--s4); }
-.channel-list button { flex: none; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.channel-list button[aria-pressed="true"] { background: var(--lime); color: var(--on-lime); }
-.up-next { display: grid; gap: var(--s2); }
-#up-next { display: grid; gap: 1px; }
-#up-next button { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--s2); width: 100%; background: none; border-top: 1px solid var(--line); border-radius: 0; font-weight: 400; }
-.guide { display: none; }
+.up-next { display: grid; }
+.up-next button { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--s2); width: 100%; padding-left: 0; background: none; border-top: 1px solid var(--line); border-radius: 0; font-weight: 400; }
+/* No celular e na TV o guia já mostra os próximos. */
+body[data-view="watch"] .panel { display: none; }
+
+/* ---------- Seções ---------- */
+.section-bar, .chips { display: flex; gap: var(--s2); }
+.section-bar { overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: var(--s1) var(--s4); scrollbar-width: none; }
+.section-bar::-webkit-scrollbar { display: none; }
+.section-bar button { flex: none; background: none; border: 1px solid var(--line); border-radius: 2rem; }
+.section-bar button[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.chips { flex-wrap: wrap; }
+.filters { display: flex; flex: none; gap: var(--s2); }
+/* Por canal | Por categoria: um controle só, separado dos filtros. */
+.browse { display: flex; flex: none; margin-right: var(--s2); background: var(--surface-2); border-radius: 2rem; }
+.section-bar .browse button { border-color: transparent; }
+.section-bar .browse button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
+html[data-ui="tv"] .browse button[aria-pressed="true"]:focus, .browse button[aria-pressed="true"]:focus-visible { outline-color: var(--text); }
 
 /* ---------- Gerenciamento e ajustes ---------- */
 .view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .form { display: grid; gap: var(--s4); padding: var(--s4); background: var(--surface); border-radius: var(--radius); }
 .field { display: grid; gap: var(--s1); }
-.field label { font-weight: 700; }
+.field label, .field .label { font-weight: 700; }
 .feedback { min-height: 1.4em; font-size: .875rem; color: var(--text-2); overflow-wrap: anywhere; }
 .feedback.error { color: var(--error); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.manage-list li { display: grid; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); }
-.manage-list strong, .manage-list small { overflow-wrap: anywhere; }
+/* Uma linha por canal: foto, nome e ações. A largura é limitada para as ações
+   não ficarem longe do nome em telas grandes. */
+.view-manage { max-width: 46rem; }
+.manage-list { padding-bottom: 2rem; }
+.manage-list h3 { margin: var(--s4) 0 var(--s2); color: var(--text-2); font-size: .9375rem; }
+.manage-list h3:first-child { margin-top: 0; }
+.manage-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 4rem; padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.manage-text { flex: 1 1 6.5rem; min-width: 0; overflow-wrap: anywhere; }
+.manage-text strong { display: block; font-size: 1.0625rem; line-height: 1.25; }
+.manage-actions { display: flex; flex: none; gap: var(--s1); }
+.manage-actions .icon { flex: none; width: 2.75rem; }
+.manage-actions .icon:not(:hover):not(:focus) { background: none; }
+.manage-actions .icon svg { width: 1.25rem; height: 1.25rem; }
+@media (prefers-reduced-motion: no-preference) { [aria-busy="true"] svg { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } }
 .settings { display: grid; gap: var(--s2); max-width: 40rem; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
 .switch::after { content: "Desligado"; flex: none; color: var(--text-2); }
@@ -64,24 +121,34 @@ body:not([data-view="watch"]) .player, body:not([data-view="watch"]) .now, body:
 .lab-h { display: flex; gap: var(--s2); overflow-x: auto; padding: var(--s2); background: var(--surface); border-radius: var(--radius); }
 .lab-h button { flex: none; width: 8rem; }
 
-/* ---------- Guia de programação ---------- */
-.guide-scroller { position: relative; height: 100%; overflow: auto; scroll-padding: 2.5rem var(--s4) var(--s2) calc(var(--guide-label) + var(--s2)); background: var(--surface); }
-.guide-inner { position: relative; }
-.guide-times, .guide-row { display: flex; }
-.guide-times { position: sticky; top: 0; z-index: 3; height: 2rem; background: var(--surface); color: var(--text-2); font-size: .875rem; }
-.guide-corner, .guide-channel { position: sticky; left: 0; z-index: 2; flex: none; width: var(--guide-label); background: var(--surface); }
-.guide-track { position: relative; flex: none; }
-.guide-tick { position: absolute; top: .4rem; padding-left: var(--s2); border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.guide-row { height: 4.25rem; border-top: 1px solid var(--line); }
-.guide-channel { border-radius: 0; overflow: hidden; }
-.guide-channel span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
-.guide-channel[aria-current="true"] { color: var(--lime); }
-.guide-channel:focus-visible, html[data-ui="tv"] .guide-channel:focus, html[data-ui="tv"] .program:focus, .program:focus-visible { outline-offset: calc(var(--focus) * -1); }
-.program { position: absolute; top: 3px; bottom: 3px; min-height: 0; padding: var(--s1) var(--s2); overflow: hidden; white-space: nowrap; font-size: .9375rem; line-height: 1.3; }
-.program span, .program small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.program.past { color: var(--text-2); background: transparent; }
-.program.airing { background: #3d4a10; }
-.guide-now { position: absolute; top: 2rem; bottom: 0; z-index: 1; width: 2px; background: var(--lime); pointer-events: none; }
+/* ---------- Guia: uma faixa por canal ---------- */
+.guide { position: relative; padding: 0 var(--s4) var(--s4); }
+.guide .section-bar { margin-bottom: var(--s2); }
+.guide-row { display: grid; gap: var(--s1); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.guide-channel { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s1); background: none; }
+.avatar { flex: none; width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 50%; background: var(--surface-2); }
+.guide-label { flex: 1; min-width: 0; }
+.guide-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.0625rem; line-height: 1.15; overflow-wrap: anywhere; }
+.guide-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide-row.current .guide-channel { color: var(--lime); }
+
+.guide-track { display: flex; gap: var(--s2); min-width: 0; overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: 4px var(--s4); scroll-padding: 0 var(--s4); scrollbar-width: none; }
+.guide-track::-webkit-scrollbar { display: none; }
+.program { position: relative; flex: none; display: flex; align-items: center; gap: var(--s3); width: 17rem; min-height: 0; padding: 0; overflow: hidden; background: var(--surface); }
+.program img { flex: none; width: 7rem; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-2); }
+.program-text { flex: 1; min-width: 0; padding-right: var(--s3); }
+.program-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .9375rem; line-height: 1.25; overflow-wrap: anywhere; }
+.program small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .15rem; font-variant-numeric: tabular-nums; }
+.program.airing { background: #2f390d; }
+.program.airing small { color: var(--text); }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--lime); transform: scaleX(0); transform-origin: 0 0; }
+
+/* Na TV a barra só atrapalha: setas e roda já rolam o guia. */
+html[data-ui="tv"] .guide-scroller { scrollbar-width: none; }
+html[data-ui="tv"] .guide-scroller::-webkit-scrollbar { display: none; }
+/* Sombreado que indica mais canais abaixo. */
+html[data-ui="tv"] .guide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 2.5rem; background: linear-gradient(transparent, #000); opacity: 0; transition: opacity .2s; pointer-events: none; }
+html[data-ui="tv"] .guide.more::after { opacity: 1; }
 
 /* ---------- Desktop ---------- */
 @media (min-width: 1024px) {
@@ -92,22 +159,31 @@ body:not([data-view="watch"]) .player, body:not([data-view="watch"]) .now, body:
   html[data-ui="web"] .tabs button { flex: none; padding: var(--s2) var(--s4); }
   html[data-ui="web"] .clock { display: block; }
 
-  html[data-ui="web"] .stage { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; grid-template-rows: auto auto minmax(14rem, 1fr); gap: 0 var(--s5); padding: 0 var(--s5) var(--s5); }
-  html[data-ui="web"] .player, html[data-ui="web"] .now, html[data-ui="web"] .panel, html[data-ui="web"] .guide { grid-column: 1; }
-  html[data-ui="web"] .player-frame { max-width: calc((100vh - 24rem) * 16 / 9); min-width: 480px; }
-  html[data-ui="web"] .now { padding: var(--s4) 0; }
-  html[data-ui="web"] .controls { display: flex; flex-wrap: wrap; }
-  html[data-ui="web"] .panel { grid-column: 2; grid-row: 1 / 3; padding: 0; overflow-y: auto; contain: size; padding: var(--s1); }
-  html[data-ui="web"] .guide { display: block; grid-column: 1 / 3; }
-  html[data-ui="web"] .channel-list { display: grid; margin: 0; padding: 0; overflow: visible; }
-  html[data-ui="web"] .channel-list button { max-width: none; }
+  /* Vídeo à esquerda, informações e próximos à direita, guia na largura toda. */
+  /* O vídeo cresce até o limite da altura; a coluna da direita fica com todo o resto. */
+  html[data-ui="web"] .stage { display: grid; grid-template-columns: minmax(480px, calc((100vh - 21rem) * 16 / 9)) minmax(24rem, 1fr); align-content: start; gap: 0 var(--s5); padding: 0 var(--s5) var(--s5); }
+  html[data-ui="web"] .player { grid-column: 1; grid-row: 1; align-self: start; justify-content: start; background: none; }
+  html[data-ui="web"] .player-frame { max-width: none; min-width: 480px; }
+  html[data-ui="web"] .controls { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s3); }
+  html[data-ui="web"] .transport { gap: var(--s1); }
+  html[data-ui="web"] .channel-step, html[data-ui="web"] .tools { display: flex; }
+  html[data-ui="web"] .tools { margin-left: auto; }
+  html[data-ui="web"] .controls .icon:not(.play) { width: 2.5rem; min-height: 2.5rem; }
+  html[data-ui="web"] .up-next { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); column-gap: var(--s5); }
+  html[data-ui="web"] .side { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; min-width: 0; }
+  html[data-ui="web"] .now { align-content: start; padding: 0; }
+  html[data-ui="web"] .panel { flex: 1 0 0; display: block; min-height: 8rem; padding: 2.25rem var(--s1) 0; overflow-y: auto; contain: size; }
+  html[data-ui="web"] .guide { display: block; grid-column: 1 / 3; grid-row: 2; padding: var(--s4) 0 0; }
+  html[data-ui="web"] .section-bar { margin: 0 0 var(--s2); padding: 2px; }
+  html[data-ui="web"] .section-bar button { min-height: 2.25rem; }
+  html[data-ui="web"] .guide-row { grid-template-columns: var(--guide-label) minmax(0, 1fr); gap: var(--s4); padding: var(--s2) 0; }
+  html[data-ui="web"] .guide-track { margin: 0; padding: 4px; scroll-padding: 0 4px; }
 
-  /* Gerenciar sem interromper o vídeo: o painel troca, o player continua. */
+  /* Gerenciar sem interromper o vídeo: a coluna da direita troca, o player continua. */
   html[data-ui="web"] body[data-view="manage"] .player, html[data-ui="web"] body[data-view="settings"] .player { display: flex; }
-  html[data-ui="web"] body[data-view="manage"] .now, html[data-ui="web"] body[data-view="settings"] .now { display: grid; }
   html[data-ui="web"] body[data-view="manage"] .guide, html[data-ui="web"] body[data-view="settings"] .guide { display: block; }
-  html[data-ui="web"] body[data-view="lab"] .stage { display: block; }
-  html[data-ui="web"] body[data-view="lab"] .guide { display: none; }
+  html[data-ui="web"] body[data-view="manage"] .panel, html[data-ui="web"] body[data-view="settings"] .panel { padding-top: var(--s1); }
+  html[data-ui="web"] body[data-view="lab"] .stage, html[data-ui="web"] body[data-view="lab"] .side { display: block; }
   html[data-ui="web"] body[data-view="lab"] .panel { contain: none; }
   .lab { grid-template-columns: 1fr 1.6fr; }
 }
@@ -122,38 +198,71 @@ html[data-ui="tv"] .clock { display: block; font-size: 1.25rem; }
 html[data-ui="tv"] button { min-height: 2.5rem; }
 html[data-ui="tv"] .stage { padding: 0 2vw 2vh; }
 
-html[data-ui="tv"] body[data-view="watch"] .stage { display: grid; overflow: hidden; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 30vh; gap: 2vh 2vw; }
-html[data-ui="tv"] .player-frame { --h: calc(68vh - 3.5rem - 4vh); width: calc(var(--h) * 16 / 9); max-width: 60vw; min-width: 0; align-self: start; }
-html[data-ui="tv"] .player { background: none; }
-html[data-ui="tv"] .now { padding: 0; align-content: space-between; gap: var(--s2); overflow-y: auto; padding: var(--s1); }
-html[data-ui="tv"] .now h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-html[data-ui="tv"] .controls { gap: .4rem; }
-html[data-ui="tv"] .controls button { padding: var(--s1) var(--s2); }
-html[data-ui="tv"] body[data-view="watch"] .panel { display: none; }
+/* Painel aberto: o guia é o principal e o vídeo vira uma prévia. 480px é o
+   tamanho mínimo que o YouTube recomenda para o player. */
+html[data-ui="tv"] body[data-view="watch"] .stage { display: grid; overflow: hidden; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 2vh 2vw; }
+html[data-ui="tv"] .player-frame { width: max(480px, calc(31vh * 16 / 9)); max-width: none; min-width: 0; }
+html[data-ui="tv"] .player { align-items: flex-start; background: none; }
+html[data-ui="tv"] .now { padding: 0 0 2.1rem; align-content: space-between; gap: var(--s2); }
+html[data-ui="tv"] .now h1, html[data-ui="tv"] .now .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ui="tv"] .now h1 { font-size: 1.75rem; }
+html[data-ui="tv"] .now-info .notice { margin: 0; }
+html[data-ui="tv"] .controls { display: flex; gap: var(--s5); }
+html[data-ui="tv"] .transport { gap: var(--s2); }
+html[data-ui="tv"] .channel-step, html[data-ui="tv"] .tools { display: flex; }
+html[data-ui="tv"] .tools { margin-left: auto; }
+html[data-ui="tv"] .controls .icon { width: 3rem; height: 3rem; }
+html[data-ui="tv"] .controls .play { width: 3.5rem; height: 3.5rem; }
+html[data-ui="tv"] .icon { flex: none; width: 3.5rem; }
 html[data-ui="tv"] .panel { padding: var(--s3) var(--s1); }
-html[data-ui="tv"] body[data-view="watch"] .guide { display: block; grid-column: 1 / 3; min-height: 0; }
-html[data-ui="tv"] .guide-row { height: 3.75rem; }
+html[data-ui="tv"] body[data-view="watch"] .guide { display: flex; flex-direction: column; grid-column: 1 / 3; min-height: 0; padding: 0; }
+html[data-ui="tv"] .section-bar { flex: none; margin: 0 0 var(--s2); padding: 4px; }
+html[data-ui="tv"] .section-bar button { min-height: 2.1rem; padding: 0 var(--s4); }
+html[data-ui="tv"] .guide-scroller { flex: 1; min-height: 0; overflow-y: auto; scroll-padding: var(--s2) 0; }
+html[data-ui="tv"] .guide-row { grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); padding: var(--s2) 4px; }
+html[data-ui="tv"] .guide-channel .avatar { width: 3.75rem; height: 3.75rem; }
+html[data-ui="tv"] .guide-name { font-size: 1.375rem; }
+html[data-ui="tv"] .ident .avatar { width: 6.5rem; height: 6.5rem; }
+html[data-ui="tv"] .ident strong { font-size: 4.5rem; }
+html[data-ui="tv"] .ident strong.long { font-size: 2.75rem; }
+html[data-ui="tv"] .ident small { font-size: 1.25rem; }
+html[data-ui="tv"] .guide-track { margin: 0; padding: 5px; scroll-padding: 0 5px; }
+html[data-ui="tv"] .program { width: 20rem; }
+html[data-ui="tv"] .program img { width: 8rem; }
+html[data-ui="tv"] .program-title { font-size: 1rem; }
+html[data-ui="tv"] .program small { font-size: .9rem; }
 html[data-ui="tv"] .lab { grid-template-columns: 1fr 1.6fr; }
 html[data-ui="tv"] .form { max-width: 45rem; }
 
 /* ---------- Modo imersivo: o player cresce, nada o cobre ---------- */
 html.immersive .app .top, html.immersive .app .now, html.immersive .app .panel, html.immersive .app .guide,
 html.immersive .app .logo, html.immersive .app .tabs { display: none !important; }
+html.immersive .app .side { display: none; }
 html.immersive .app .stage.stage { display: flex; padding: var(--edge); overflow: hidden; }
 html.immersive .app .player { flex: 1; min-width: 0; align-items: center; background: none; }
 html.immersive .app .player .player-frame { width: 100%; min-width: 0; max-width: calc((100vh - var(--edge) * 2) * 16 / 9); align-self: center; }
 
+/* Na TV o player ocupa tudo, de borda a borda. Sobra 1px embaixo, fora do
+   iframe: é onde o ponteiro encostado na borda ainda é percebido. */
+.key-catcher { display: none; }
+html.immersive[data-ui="tv"] .app .stage.stage { flex-direction: column; gap: 0; padding: 0; background: #000; }
+html.immersive[data-ui="tv"] .app .player { order: 1; width: 100%; min-height: 0; }
+html.immersive[data-ui="tv"] .app .player .player-frame { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; }
+html.immersive[data-ui="tv"] .key-catcher { display: block; order: 2; flex: none; height: 1px; outline: none !important; }
+
 /* ---------- Tela cheia no celular: vídeo deitado ---------- */
 .exit { display: none; }
-html.touch-full .app .stage.stage { align-items: center; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+/* Mesmo espaço dos dois lados, para o vídeo ficar centralizado. O ✕ ocupa o da esquerda. */
+html.touch-full { --side: max(2.75rem, env(safe-area-inset-left), env(safe-area-inset-right)); background: #000; }
+html.touch-full .app .stage.stage { position: relative; align-items: center; padding: 0 var(--side); background: #000; }
 html.touch-full .app .player .player-frame { --fh: 100vh; max-width: calc(var(--fh) * 16 / 9); }
-html.touch-full .exit { display: block; flex: none; width: 2.75rem; padding: 0; background: none; text-align: center; font-size: 1.25rem; }
+html.touch-full .exit { display: block; position: absolute; top: 50%; left: calc(var(--side) - 2.75rem); margin-top: -1.375rem; width: 2.75rem; padding: 0; background: none; text-align: center; font-size: 1.25rem; }
 /* Quando o aparelho não deixa travar a orientação (iPhone), gira a página. */
 @media (orientation: portrait) {
+  html.touch-full.rotate { --side: max(2.75rem, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
   html.touch-full.rotate .app .stage.stage {
     position: fixed; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw;
     transform: rotate(90deg); transform-origin: 0 0;
-    padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top);
   }
   html.touch-full.rotate .app .player .player-frame { --fh: 100vw; }
 }
@@ -174,6 +283,4 @@ html.touch-full .exit { display: block; flex: none; width: 2.75rem; padding: 0; 
 }
 html[data-ui="tv"] body { flex-direction: row; }
 html[data-ui="tv"] .debug { width: 26vw; height: auto; border-top: 0; border-left: 1px solid var(--lime); font-size: .72rem; }
-html[data-ui="tv"].debugging .player-frame { max-width: 42vw; }
-html[data-ui="tv"].debugging.immersive .player-frame { max-width: none; }
-html[data-ui="tv"].debugging .controls { grid-template-columns: 1fr 1fr; }
+html[data-ui="tv"].debugging .controls { flex-wrap: wrap; gap: var(--s2); }

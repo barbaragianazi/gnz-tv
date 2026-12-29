@@ -1,9 +1,11 @@
 // Única porta de entrada para os dados. A interface nunca toca no storage.
 // Os canais de demonstração vêm do JSON; só as diferenças ficam salvas
 // (canais do usuário, nomes alterados e demonstrações removidas).
+import { buildLineup } from '../core/lineup.js';
 import { parseChannelUrl } from '../core/youtube-url.js';
 
-const DEFAULT_SETTINGS = { immersive: null, wheelHorizontal: true, lastChannelId: null };
+const DEFAULT_SETTINGS = { immersive: null, wheelHorizontal: true, tvFullscreen: true, byCategory: false, lastChannelId: null };
+export const NO_SECTION = 'Outros';
 const SIMULATED_COUNT = 5;
 const HOUR = 3600000;
 const REFRESH_AFTER = 12 * HOUR;
@@ -21,6 +23,7 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
       user: Array.isArray(data.user) ? data.user : [],
       hiddenDemo: Array.isArray(data.hiddenDemo) ? data.hiddenDemo : [],
       demoNames: data.demoNames || {},
+      demoSections: data.demoSections || {},
     };
   }
 
@@ -42,8 +45,8 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
   /** Busca os vídeos reais. Sem chave no servidor, devolve null (simulado). */
   async function fetchVideos(url) {
     try {
-      const { youtubeId, title, videos } = await importChannel(url);
-      return { youtubeId, title, videos, fetchedAt: now() };
+      const { youtubeId, title, photo = null, videos } = await importChannel(url);
+      return { youtubeId, title, photo, videos, fetchedAt: now() };
     } catch (error) {
       if (error.code === 'not_configured') return null;
       throw error;
@@ -59,31 +62,44 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
 
   const cleanName = (name) => String(name || '').trim().slice(0, 60);
 
+  // Mesma seção com outra grafia (tecnologia / Tecnologia) não vira duas.
+  const cleanSection = (text) => {
+    const value = String(text || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  };
+
   return {
     async getChannels() {
       const data = await load();
       const demos = demoChannels
         .filter((c) => !data.hiddenDemo.includes(c.id))
-        .map((c) => ({ ...c, kind: 'demo', name: data.demoNames[c.id] || c.name }));
+        .map((c) => ({ ...c, kind: 'demo', name: data.demoNames[c.id] || c.name, section: data.demoSections[c.id] || c.section || NO_SECTION }));
       const users = data.user.map((c) => {
         const real = isFresh(c, EXPIRE_AFTER);
-        return { ...c, kind: 'user', simulated: !real, videos: real ? c.videos : simulatedVideos(c.id) };
+        // A ordem usa a data da última busca, e não a hora atual: assim a grade
+        // só muda quando a lista muda. A programação recomeça a cada busca, para
+        // os vídeos novos irem ao ar logo em seguida.
+        const videos = real ? buildLineup(c.videos, { seed: c.youtubeId, now: c.fetchedAt }) : simulatedVideos(c.id);
+        return { ...c, kind: 'user', section: c.section || NO_SECTION, simulated: !real, photo: (real && c.photo) || null, videos, anchor: real ? c.fetchedAt : null, videoCount: real ? c.videos.length : 0 };
       });
-      return [...demos, ...users];
+      const all = [...demos, ...users];
+      // Agrupa por seção, na ordem em que elas aparecem; 'Outros' por último.
+      const order = [...new Set(all.map((c) => c.section))].filter((s) => s !== NO_SECTION).concat(NO_SECTION);
+      return order.flatMap((s) => all.filter((c) => c.section === s));
     },
 
-    async addChannel({ url, name }) {
+    async addChannel({ url, name, section }) {
       const parsed = checkUrl(await load(), url);
       const imported = await fetchVideos(parsed.url);
       const data = await load(); // relê: a busca demora e algo pode ter mudado
       checkSameChannel(data, imported);
-      const channel = { id: newId(), url: parsed.url, name: cleanName(name) || (imported && imported.title) || parsed.value, ...imported };
+      const channel = { id: newId(), url: parsed.url, name: cleanName(name) || (imported && imported.title) || parsed.value, section: cleanSection(section), ...imported };
       data.user.push(channel);
       await storage.set('channels', data);
       return channel;
     },
 
-    async updateChannel(id, { url, name }) {
+    async updateChannel(id, { url, name, section }) {
       let data = await load();
       let user = data.user.find((c) => c.id === id);
       if (user) {
@@ -93,12 +109,15 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
           data = await load();
           checkSameChannel(data, imported, id);
           user = data.user.find((c) => c.id === id);
-          Object.assign(user, imported || { youtubeId: null, title: null, videos: null, fetchedAt: null }, { url: parsed.url });
+          Object.assign(user, imported || { youtubeId: null, title: null, photo: null, videos: null, fetchedAt: null }, { url: parsed.url });
         }
+        user.section = cleanSection(section);
         user.name = cleanName(name) || user.title || parsed.value;
       } else {
         if (cleanName(name)) data.demoNames[id] = cleanName(name);
         else delete data.demoNames[id];
+        if (cleanSection(section)) data.demoSections[id] = cleanSection(section);
+        else delete data.demoSections[id];
       }
       await storage.set('channels', data);
     },
@@ -119,7 +138,8 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
     },
 
     async getStaleIds() {
-      return (await load()).user.filter((c) => !isFresh(c, REFRESH_AFTER)).map((c) => c.id);
+      // Sem o campo da foto: canal salvo por uma versão anterior.
+      return (await load()).user.filter((c) => c.photo === undefined || !isFresh(c, REFRESH_AFTER)).map((c) => c.id);
     },
 
     async deleteChannel(id) {
@@ -133,6 +153,7 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
       const data = await load();
       data.hiddenDemo = [];
       data.demoNames = {};
+      data.demoSections = {};
       await storage.set('channels', data);
     },
 

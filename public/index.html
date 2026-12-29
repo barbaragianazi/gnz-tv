@@ -7,7 +7,10 @@
   <meta name="theme-color" content="#0b0c0a">
   <meta name="description" content="GNZ.TV: sua TV pessoal com vídeos do YouTube.">
   <title>GNZ.TV</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="logo/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="logo/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="logo/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -15,10 +18,24 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body data-view="watch">
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M19 6v12l-9.5-6zM5.2 6v12"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M5 6v12l9.5-6zM18.8 6v12"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 6l8.5 8.5-2.3 2.3L12 10.6l-6.2 6.2-2.3-2.3z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 18l-8.5-8.5 2.3-2.3 6.2 6.2 6.2-6.2 2.3 2.3z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM15.5 8v8a4.5 4.5 0 0 0 0-8zM15.5 3.6v2.2a6.5 6.5 0 0 1 0 12.4v2.2a8.6 8.6 0 0 0 0-16.8z"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM22 9.6L20.4 8 18 10.4 15.6 8 14 9.6l2.4 2.4-2.4 2.4 1.6 1.6 2.4-2.4 2.4 2.4 1.6-1.6-2.4-2.4z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 16.2V20h3.8L18.6 9.2l-3.8-3.8zM21.4 6.4c.4-.4.4-1 0-1.4L19 2.6c-.4-.4-1-.4-1.4 0l-1.7 1.7 3.8 3.8z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.7 6.3A8 8 0 1 0 19.8 14h-2.6A5.5 5.5 0 1 1 12 6.5c1.5 0 2.9.6 3.9 1.6L13 11h7V4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13L17.6 21H6.4z"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 4h6v2.6H6.6V10H4zM14 4h6v6h-2.6V6.6H14zM4 14h2.6v3.4H10V20H4zM17.4 14H20v6h-6v-2.6h3.4z"/></symbol>
+  </svg>
   <!-- Regra do layout: NADA pode ficar por cima do player (termos do YouTube). -->
   <div class="app">
     <header class="top">
-      <p class="logo">GNZ<span>.TV</span></p>
+      <p class="logo"><img src="logo/logo-gnz-tv.svg" alt="GNZ.TV" width="566" height="172"></p>
       <nav class="tabs" aria-label="Seções">
         <button type="button" data-goto="watch">Assistir</button>
         <button type="button" data-goto="manage">Canais</button>
@@ -31,38 +48,46 @@
     <main class="stage" id="stage">
       <!-- Só no celular em tela cheia; fica ao lado do player, nunca por cima. -->
       <button type="button" class="exit" id="btn-exit" aria-label="Sair da tela cheia">✕</button>
+      <!-- Na TV, segura o foco enquanto a interface está recolhida: sem isso as
+           teclas do controle poderiam ir para o iframe do YouTube. -->
+      <div class="key-catcher" id="key-catcher" tabindex="-1" aria-label="Vídeo em tela cheia. Aperte uma tecla para ver os controles."></div>
       <section class="player" aria-label="Player">
         <div class="player-frame" id="player-frame"><div id="yt-player"></div></div>
       </section>
 
+      <div class="side">
       <section class="now" aria-label="No ar">
-        <div class="now-info">
-          <p class="now-status"><span class="badge" id="mode-badge"></span> <span id="now-channel"></span></p>
+        <div class="now-info" id="now-info">
+          <div class="ident" id="ident" aria-hidden="true" hidden></div>
+          <p class="now-status"><span class="badge" id="mode-badge"></span> <span id="now-channel"></span> <b class="new" id="now-new" hidden>Novo</b></p>
           <h1 id="now-title">Carregando…</h1>
           <p class="muted" id="now-meta"></p>
           <p class="muted" id="now-next"></p>
           <p class="notice" id="notice" role="status" hidden></p>
         </div>
-        <div class="controls">
-          <button type="button" class="primary" id="btn-return" hidden>Voltar à programação</button>
-          <button type="button" id="btn-play">Reproduzir</button>
-          <button type="button" id="btn-mute">Silenciar</button>
-          <button type="button" id="btn-prev">Vídeo anterior</button>
-          <button type="button" id="btn-next">Próximo vídeo</button>
-          <button type="button" id="btn-ch-prev">Canal −</button>
-          <button type="button" id="btn-ch-next">Canal +</button>
-          <button type="button" class="wide" id="btn-fullscreen">Tela cheia</button>
+        <div class="controls" data-nav-row>
+          <div class="transport">
+            <button type="button" class="icon" id="btn-prev"><svg aria-hidden="true"><use href="#i-prev"/></svg><span class="tip">Vídeo anterior</span></button>
+            <button type="button" class="icon play" id="btn-play"><svg aria-hidden="true"><use href="#i-play"/></svg><span class="tip">Reproduzir</span></button>
+            <button type="button" class="icon" id="btn-next"><svg aria-hidden="true"><use href="#i-next"/></svg><span class="tip">Próximo vídeo</span></button>
+          </div>
+          <div class="channel-step">
+            <button type="button" class="icon" id="btn-ch-prev"><svg aria-hidden="true"><use href="#i-down"/></svg><span class="tip">Canal anterior</span></button>
+            <span aria-hidden="true">Canal</span>
+            <button type="button" class="icon" id="btn-ch-next"><svg aria-hidden="true"><use href="#i-up"/></svg><span class="tip">Próximo canal</span></button>
+          </div>
+          <button type="button" class="return" id="btn-return" hidden>Voltar à programação</button>
+          <div class="tools">
+            <button type="button" class="icon" id="btn-mute"><svg aria-hidden="true"><use href="#i-sound"/></svg><span class="tip">Silenciar</span></button>
+            <button type="button" class="icon" id="btn-fullscreen"><svg aria-hidden="true"><use href="#i-full"/></svg><span class="tip">Tela cheia</span></button>
+          </div>
         </div>
       </section>
 
       <aside class="panel">
-        <section class="view view-watch" aria-labelledby="channels-title">
-          <h2 id="channels-title">Canais</h2>
-          <div class="channel-list" id="channel-list"></div>
-          <div class="up-next">
-            <h2>A seguir</h2>
-            <div id="up-next"></div>
-          </div>
+        <section class="view view-watch" aria-labelledby="next-title">
+          <h2 id="next-title">A seguir</h2>
+          <div class="up-next" id="up-next"></div>
         </section>
 
         <section class="view view-manage" aria-labelledby="manage-title">
@@ -70,17 +95,23 @@
             <h2 id="manage-title">Gerenciar canais</h2>
             <button type="button" class="primary" id="btn-add">Adicionar canal</button>
           </div>
-          <p class="hint">Cole o link de um canal e a GNZ.TV busca os até 50 vídeos mais recentes, sem Shorts nem lives. Os canais ficam salvos só neste navegador.</p>
+          <p class="hint">Os canais ficam salvos só neste navegador.</p>
           <form id="channel-form" class="form" novalidate hidden>
             <h3 id="form-title">Adicionar canal</h3>
             <div class="field" id="field-url">
               <label for="input-url">Link do canal no YouTube</label>
               <input id="input-url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="youtube.com/@nomedocanal" aria-describedby="url-feedback">
               <p class="feedback" id="url-feedback" role="status"></p>
+              <p class="hint">Entram os até 50 vídeos mais recentes, sem Shorts nem lives.</p>
             </div>
             <div class="field">
               <label for="input-name">Nome personalizado (opcional)</label>
               <input id="input-name" type="text" maxlength="60" autocomplete="off">
+            </div>
+            <div class="field">
+              <span class="label" id="section-label">Categoria (opcional)</span>
+              <div class="chips" id="section-options" role="group" aria-labelledby="section-label"></div>
+              <input id="input-section" type="text" maxlength="24" autocomplete="off" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" hidden>
             </div>
             <div class="row">
               <button type="submit" class="primary" id="btn-save">Salvar canal</button>
@@ -88,13 +119,14 @@
             </div>
           </form>
           <p class="notice" id="manage-message" role="status" hidden></p>
-          <ul class="manage-list" id="manage-list"></ul>
+          <div class="manage-list" id="manage-list"></div>
         </section>
 
         <section class="view view-settings" aria-labelledby="settings-title">
           <h2 id="settings-title">Ajustes</h2>
           <div class="settings">
             <button type="button" class="switch" role="switch" id="set-tv"><span>Interface de TV<small>Escolhida automaticamente. Mude só se este aparelho abrir a interface errada.</small></span></button>
+            <button type="button" class="switch" role="switch" id="set-fullscreen"><span>Esconder a barra do navegador<small>Ao apertar a primeira tecla do controle.</small></span></button>
             <button type="button" class="switch" role="switch" id="set-immersive"><span>Esconder controles automaticamente<small>Após 5 segundos sem interação, enquanto o vídeo toca.</small></span></button>
             <button type="button" class="switch" role="switch" id="set-wheel"><span>Roda move o guia na horizontal<small>Vale só com o ponteiro sobre os programas.</small></span></button>
             <button type="button" class="switch" role="switch" id="set-debug"><span>Painel de diagnóstico<small>Também pode ser aberto com ?debug=true no endereço.</small></span></button>
@@ -126,7 +158,16 @@
         </section>
       </aside>
 
+      </div>
+
       <section class="guide" aria-label="Guia de programação">
+        <div class="section-bar" data-nav-row>
+          <div class="browse" role="group" aria-label="Como assistir">
+            <button type="button" id="browse-channel">Por canal</button>
+            <button type="button" id="browse-category">Por categoria</button>
+          </div>
+          <div class="filters" id="filters" role="group" aria-label="Filtrar canais por categoria" hidden></div>
+        </div>
         <div class="guide-scroller" id="guide"></div>
       </section>
     </main>

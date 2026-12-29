@@ -130,3 +130,13 @@ test('trocar os dados do canal não interrompe o vídeo atual', (t) => {
   p.replaceChannel({ id: 'c', videos: [{ id: 'outro', duration: 100 }] });
   assert.equal(calls.at(-1)[1], 'outro');
 });
+
+test('vídeo escolhido antes de o player ficar pronto é mantido', () => {
+  const calls = [];
+  const p = new Playback({ now: () => ANCHOR + 30000 });
+  p.tune(channel);
+  p.step(1);
+  p.attach({ load: (...a) => calls.push(a), getTime: () => 0, getDuration: () => 100 });
+  p.clearTimers();
+  assert.deepEqual([p.mode, calls], ['demand', [['b', 0]]]);
+});

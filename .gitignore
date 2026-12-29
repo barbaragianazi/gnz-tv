@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 .DS_Store
 Thumbs.db
+
+# Fontes licenciadas: o repositório é público, então não vão para o GitHub.
+public/fonts/*
+!public/fonts/hanken-grotesk-*

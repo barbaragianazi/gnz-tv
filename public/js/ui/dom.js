@@ -15,6 +15,24 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** Foto do canal. Sem foto, ou se ela não carregar, não ocupa espaço. */
+export function avatar({ photo }) {
+  if (!photo) return '';
+  return el('img', { class: 'avatar', src: photo, alt: '', referrerpolicy: 'no-referrer', onerror: (e) => e.target.remove() });
+}
+
+/** Ícone do conjunto declarado no index.html, com o nome que aparece ao focar. */
+export function iconButton(icon, label, props) {
+  const node = el('button', { ...props, class: 'icon' }, el('span', { class: 'tip', text: label }));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', `#${icon}`);
+  svg.append(use);
+  node.prepend(svg);
+  return node;
+}
+
 /** Só escreve se mudou, para não disparar leitores de tela à toa. */
 export function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;

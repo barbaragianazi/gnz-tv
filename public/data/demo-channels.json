@@ -4,6 +4,7 @@
     {
       "id": "demo-cinema",
       "name": "GNZ Cinema",
+      "section": "Filmes",
       "videos": [
         { "id": "aqz-KE-bpKQ", "title": "Big Buck Bunny", "author": "Blender", "duration": 634 },
         { "id": "eRsGyueVLvQ", "title": "Sintel", "author": "Blender", "duration": 888 },
@@ -15,6 +16,7 @@
     {
       "id": "demo-curtas",
       "name": "GNZ Curtas",
+      "section": "Filmes",
       "videos": [
         { "id": "WhWc3b3KhnY", "title": "Spring", "author": "Blender Studio", "duration": 464 },
         { "id": "mN0zPOpADL4", "title": "Agent 327: Operation Barbershop", "author": "Blender Studio", "duration": 231 },
@@ -26,6 +28,7 @@
     {
       "id": "demo-ciencia",
       "name": "GNZ Ciência",
+      "section": "Ciência",
       "videos": [
         { "id": "4czjS9h4Fpg", "title": "Perseverance: descida e pouso em Marte", "author": "NASA", "duration": 205 },
         { "id": "libKVRa01L8", "title": "Solar System 101", "author": "National Geographic", "duration": 250 },

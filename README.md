@@ -95,7 +95,13 @@ A chave é gratuita e dá direito a [10.000 unidades por dia](https://developers
 2. Crie `YOUTUBE_API_KEY`, com a chave no valor, e salve.
 3. Em **Deployments**, abra o menu do último deploy e escolha **Redeploy**. Sem isso, a chave não vale.
 
-**Como funciona:** o app busca os 50 envios mais recentes e retira o que não toca (lives, vídeos com restrição de idade, bloqueados no país ou sem incorporação). Os vídeos se renovam sozinhos a cada 12 horas de uso, ou pelo botão **Atualizar vídeos**. Se a renovação falhar por 29 dias, os vídeos são descartados, como pedem as regras do YouTube.
+**Como funciona:** o app busca os 50 envios mais recentes e retira o que não toca (lives, vídeos bloqueados no país ou sem incorporação). Os vídeos se renovam sozinhos a cada 12 horas de uso, ou pelo botão **Atualizar vídeos**. Se a renovação falhar por 29 dias, os vídeos são descartados, como pedem as regras do YouTube.
+
+**Restrição de idade:** esses vídeos entram na programação, mas o YouTube costuma impedir que toquem fora do site dele. Quando isso acontece, o app avisa e passa ao próximo.
+
+**Vídeos novos:** os publicados nos últimos 7 dias ganham o selo **Novo** e vão ao ar primeiro, do mais recente ao mais antigo. Depois vêm os demais, em ordem variada, e o ciclo se repete. A programação do canal recomeça pelos novos a cada busca de vídeos.
+
+**Categorias:** escolha a categoria ao cadastrar ou editar um canal. Acima do guia, **Por canal** mostra um canal por linha, com abas para filtrar. **Por categoria** junta os canais de cada categoria em uma programação só, alternando um vídeo de cada. Canais sem categoria aparecem só em **Por canal**.
 
 **Shorts:** a API não informa o que é Short. O app usa uma lista do YouTube só com vídeos longos, que não é documentada e pode deixar de existir. Nesse caso, ele passa a ignorar vídeos de até 3 minutos.
 
@@ -149,11 +155,13 @@ Edite `public/data/demo-channels.json`. O `id` é o código depois de `watch?v=`
 ## Limitações conhecidas
 
 - **Nada cobre o player.** As [regras do YouTube](https://developers.google.com/youtube/terms/required-minimum-functionality) proíbem elementos sobre ele. No modo imersivo, a interface sai e o player cresce.
-- **O app não enxerga o que acontece dentro do vídeo.** Movimento, roda e cliques sobre ele ficam no iframe. Para trazer a interface de volta, use qualquer tecla ou leve o ponteiro até a borda da tela, onde há uma margem mínima para isso (2 px na TV, 10 px no computador).
+- **O app não enxerga o que acontece dentro do vídeo.** Movimento, roda e cliques sobre ele ficam no iframe. Para trazer a interface de volta, use qualquer tecla ou leve o ponteiro até a borda da tela, onde há uma margem mínima para isso (1 px embaixo na TV, 10 px no computador).
 - **Clicar no vídeo passa o controle para o YouTube.** Na TV, o app retoma o foco após 0,8 segundo, o que pode fechar o menu de configurações do player.
 - **No celular, a tela cheia deita o vídeo.** No Android, o app pede ao aparelho para virar a tela. No iPhone, que não permite isso, o app gira a página. Para sair, toque no ✕ ao lado do vídeo.
+- **Barra do navegador na TV:** nenhum site pode escondê-la sozinho. O app faz isso na primeira tecla ou clique. Para desligar, use **Ajustes > Esconder a barra do navegador**.
 - **Tela cheia** esconde os controles da GNZ.TV e as barras do navegador (se ele permitir). Após 5 segundos sem interação, só os controles somem, porque o navegador exige um clique para entrar em tela cheia. Esse recolhimento automático pode ser desligado em Ajustes.
 - **O player é pausado em Canais e Ajustes na TV e no celular**, porque o YouTube não permite reprodução automática com o player escondido. Na volta, a programação é sincronizada.
+- **Na TV, escolher um canal ou programa no guia abre o vídeo em tela cheia** assim que ele começa. Qualquer tecla traz o painel de volta.
 - **Botão Voltar na tela Assistir** pode sair do site, conforme o navegador da LG.
 - **Anúncios** do YouTube podem atrasar a programação.
 
@@ -180,4 +188,4 @@ tests/                  testes automáticos
 
 Para usar o Supabase no futuro, crie um objeto com os mesmos `get` e `set` de `data/storage.js` e troque a linha marcada em `main.js`. A interface só conversa com o `repository`.
 
-A Maison Neue não acompanha o projeto. As instruções para incluí-la estão em `public/css/tokens.css`; até lá, vale a fonte padrão do sistema.
+A fonte é a Hanken Grotesk, de uso livre (licença em `public/fonts/`). Para trocar por uma fonte paga, é preciso ter licença para sites (webfont): as instruções estão em `public/css/tokens.css`. Fontes pagas nessa pasta não vão para o GitHub.
