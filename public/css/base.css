@@ -52,4 +52,5 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .badge { display: inline-block; padding: 0 var(--s2); border-radius: var(--radius); font-weight: 700; background: var(--lime); color: var(--on-lime); }
 .badge.off { background: var(--warn); }
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Ajustes > Transições suaves desligado. */
+html.still * { animation: none !important; transition: none !important; }

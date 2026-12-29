@@ -47,10 +47,19 @@ function apiError(status, body) {
   return new ImportError(502, 'youtube', `O YouTube respondeu com erro (${status}). Tente novamente.`);
 }
 
-/** Foto do canal: só aceita os endereços de imagem do YouTube. */
-function channelPhoto({ thumbnails = {} }) {
-  const { url } = thumbnails.medium || thumbnails.default || {};
-  return /^https:\/\/yt3\.(ggpht|googleusercontent)\.com\//.test(url) ? url : null;
+/** Foto e capa do canal: só aceita os endereços de imagem do YouTube. */
+const imageUrl = (url) => (/^https:\/\/yt3\.(ggpht|googleusercontent)\.com\//.test(url) ? url : null);
+const channelPhoto = ({ thumbnails = {} }) => imageUrl((thumbnails.medium || thumbnails.default || {}).url);
+const channelBanner = ({ image = {} } = {}) => imageUrl(image.bannerExternalUrl);
+
+/** Começo da descrição do vídeo, sem links, hashtags nem linhas de contato. */
+export function summary(text, limit = 280) {
+  const clean = String(text || '').split('\n')
+    .map((line) => line.trim())
+    .filter((line) => /[\p{L}\p{N}]/u.test(line) && !/https?:|www\.|\S@\S|^[#@]/.test(line))
+    .join(' ').replace(/\s+/g, ' ');
+  if (clean.length <= limit) return clean;
+  return `${clean.slice(0, limit).replace(/\s+\S*$/, '')}…`;
 }
 
 export async function importChannel(input, { key, country = null, fetch = globalThis.fetch }) {
@@ -76,7 +85,7 @@ export async function importChannel(input, { key, country = null, fetch = global
 
   // Links /c/ não têm busca própria na API; em geral o nome é igual ao @.
   const filter = { id: 'id', handle: 'forHandle', user: 'forUsername', custom: 'forHandle' }[parsed.type];
-  const found = await call('channels', { part: 'snippet,contentDetails', [filter]: parsed.value });
+  const found = await call('channels', { part: 'snippet,contentDetails,brandingSettings', [filter]: parsed.value });
   const channel = found.items && found.items[0];
   if (!channel) {
     throw new ImportError(404, 'not_found', parsed.type === 'custom'
@@ -103,6 +112,7 @@ export async function importChannel(input, { key, country = null, fetch = global
     .map((item) => ({
       id: item.id,
       title: item.snippet.title,
+      description: summary(item.snippet.description),
       author: item.snippet.channelTitle,
       duration: parseDuration(item.contentDetails.duration),
       publishedAt: item.snippet.publishedAt,
@@ -113,5 +123,5 @@ export async function importChannel(input, { key, country = null, fetch = global
   if (!videos.length) {
     throw new ImportError(422, 'empty', `${channel.snippet.title} não tem vídeos que possam tocar aqui (Shorts e lives não contam).`);
   }
-  return { youtubeId: channel.id, title: channel.snippet.title, photo: channelPhoto(channel.snippet), videos };
+  return { youtubeId: channel.id, title: channel.snippet.title, photo: channelPhoto(channel.snippet), banner: channelBanner(channel.brandingSettings), videos };
 }

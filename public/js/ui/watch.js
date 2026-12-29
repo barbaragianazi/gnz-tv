@@ -1,14 +1,14 @@
 // Informações do que está tocando e controles.
-import { programAt, programsFrom } from '../core/schedule.js';
+import { programAt } from '../core/schedule.js';
 import { isNew } from '../core/lineup.js';
 import { DRIFT_LIMIT } from '../player/playback.js';
-import { $, avatar, el, setText, showNotice, hhmm, duration } from './dom.js';
+import { $, avatar, cover, el, setText, showNotice, hhmm, duration } from './dom.js';
 
 const IDENT_MIN = 1500;
 const IDENT_MAX = 4000;
 
 export function createWatch({ playback, onChannelStep, onFullscreen }) {
-  let listKey = '';
+  let ambientId = null;
   let identId = null;    // canal já apresentado
   let identUntil = 0;
 
@@ -37,16 +37,15 @@ export function createWatch({ playback, onChannelStep, onFullscreen }) {
     node.hidden = !visible;
   }
 
-  function renderUpNext(channel) {
-    const now = Date.now();
-    const list = channel ? programsFrom(channel.videos, now, 9, channel.anchor).slice(1) : [];
-    const key = list.map((p) => p.start).join() + (channel ? channel.id : '');
-    if (key === listKey) return;
-    listKey = key;
-    $('up-next').replaceChildren(...list.map((p) => el('button', { onclick: () => playback.playOnDemand(channel, p.index) },
-      el('span', { class: 'muted', text: hhmm(p.start) }), el('span', {}, isNew(p.video) ? el('b', { class: 'new', text: 'Novo' }) : '', p.video.title,
-        channel.kind === 'mix' ? el('small', { text: p.video.author }) : ''))));
+  /** Acende o fundo com as cores da capa (a imagem é bem desfocada no CSS). */
+  function renderAmbient(video) {
+    const id = video ? video.id : null;
+    if (id === ambientId) return;
+    ambientId = id;
+    $('ambient').replaceChildren(id ? cover(id) : '');
   }
+
+  const byline = (channel, video) => (channel.kind === 'mix' || video.author !== channel.name ? `, ${video.author}` : '');
 
   // Ao trocar de canal, o nome aparece grande no lugar das informações, nunca
   // sobre o vídeo. Fica até o vídeo começar, entre 1,5 e 4 segundos.
@@ -74,7 +73,6 @@ export function createWatch({ playback, onChannelStep, onFullscreen }) {
   function render() {
     renderIdent(playback);
     const { channel, video, mode, notice } = playback;
-    renderUpNext(channel);
     const hasChannel = !!channel;
     for (const node of document.querySelectorAll('.controls button')) {
       node.disabled = !hasChannel && node.id !== 'btn-fullscreen';
@@ -84,7 +82,9 @@ export function createWatch({ playback, onChannelStep, onFullscreen }) {
       $('now-new').hidden = true;
       setText($('now-channel'), '');
       setText($('now-title'), 'Nenhum canal');
-      setText($('now-meta'), 'Abra Canais para adicionar um, ou restaure os de demonstração em Ajustes.');
+      setText($('now-meta'), '');
+      setText($('now-about'), 'Abra Canais para adicionar um, ou restaure os de demonstração em Ajustes.');
+      renderAmbient(null);
       setText($('now-next'), '');
       toggle('btn-return', false);
       return showNotice($('notice'), null);
@@ -93,6 +93,7 @@ export function createWatch({ playback, onChannelStep, onFullscreen }) {
     const drift = playback.drift;
     const late = Math.abs(drift) > DRIFT_LIMIT;
     const live = mode === 'tv' && !late;
+    const airing = programAt(channel.videos, Date.now(), channel.anchor);
     const badge = $('mode-badge');
     badge.hidden = false;
     badge.classList.toggle('off', !live);
@@ -100,9 +101,9 @@ export function createWatch({ playback, onChannelStep, onFullscreen }) {
     setText($('now-channel'), channel.name);
     setText($('now-title'), video.title);
     $('now-new').hidden = !isNew(video);
-    setText($('now-meta'), `${video.author}, ${duration(video.duration)}${channel.simulated ? '. Vídeo simulado, não é do canal cadastrado.' : ''}`);
-
-    const airing = programAt(channel.videos, Date.now(), channel.anchor);
+    setText($('now-meta'), `${live ? `${hhmm(airing.start)} às ${hhmm(airing.end)}` : duration(video.duration)}${byline(channel, video)}`);
+    setText($('now-about'), channel.simulated ? 'Vídeo simulado, não é do canal cadastrado.' : video.description || '');
+    renderAmbient(video);
     const next = programAt(channel.videos, airing.end, channel.anchor);
     setText($('now-next'), mode === 'demand'
       ? `Fora da programação. No ar agora: ${airing.video.title}`
@@ -115,15 +116,16 @@ export function createWatch({ playback, onChannelStep, onFullscreen }) {
     else setIcon('btn-play', 'i-play', 'Reproduzir');
     if (playback.muted) setIcon('btn-mute', 'i-muted', 'Ativar som');
     else setIcon('btn-mute', 'i-sound', 'Silenciar');
-    showNotice($('notice'), notice && notice.text);
+    // Som bloqueado: quem avisa é o balão no próprio botão (.attention no CSS).
+    showNotice($('notice'), playback.hasProblem ? notice.text : null);
   }
 
   playback.addEventListener('change', render);
 
   return {
     render,
-    /** Os dados dos canais mudaram: redesenha a lista de próximos. */
-    refresh() { listKey = ''; render(); },
+    /** Os dados dos canais mudaram. */
+    refresh: render,
     /** A apresentação do canal ainda está na tela? */
     get introducing() { return !$('ident').hidden; },
   };

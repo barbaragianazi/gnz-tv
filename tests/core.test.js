@@ -5,6 +5,7 @@ import { ANCHOR, programAt, programsBetween } from '../public/js/core/schedule.j
 import { buildLineup, buildMixes, isNew } from '../public/js/core/lineup.js';
 import { parseChannelUrl } from '../public/js/core/youtube-url.js';
 import { createRepository } from '../public/js/data/repository.js';
+import { normalize, search } from '../public/js/core/search.js';
 import { pickNext } from '../public/js/nav/spatial.js';
 import { wheelPixels } from '../public/js/nav/wheel.js';
 import { ImmersiveTimer } from '../public/js/nav/immersive.js';
@@ -80,7 +81,7 @@ test('repositório: importa, renova e descarta após 30 dias', async () => {
   let time = 1e12;
   let fail = null;
   let batch = [{ id: 'v1', duration: 10 }];
-  const r = repo(async () => { if (fail) throw fail; return { youtubeId: 'UC1', title: 'Real', videos: batch }; }, () => time);
+  const r = repo(async () => { if (fail) throw fail; return { youtubeId: 'UC1', title: 'Real', banner: null, videos: batch }; }, () => time);
   const c = await r.addChannel({ url: 'youtube.com/@canal' });
   assert.equal(c.name, 'Real');
   const get = async () => (await r.getChannels())[1];
@@ -180,10 +181,13 @@ test('repositório: guarda a foto do canal e a busca para canais antigos', async
   const map = new Map([['channels', { user: [{ id: 'x', url: 'https://www.youtube.com/@x', name: 'X', youtubeId: 'UCx', title: 'X', fetchedAt: 1000, videos: [{ id: 'v', duration: 9 }] }] }]]);
   const storage = { get: async (k) => map.get(k) || null, set: async (k, v) => void map.set(k, v) };
   let photo = 'https://yt3.ggpht.com/a';
-  const r = createRepository({ storage, demoChannels: [], now: () => 2000, importChannel: async () => ({ youtubeId: 'UCx', title: 'X', photo, videos: [{ id: 'v', duration: 9 }] }) });
+  let banner = 'https://yt3.googleusercontent.com/b';
+  const r = createRepository({ storage, demoChannels: [], now: () => 2000, importChannel: async () => ({ youtubeId: 'UCx', title: 'X', photo, banner, videos: [{ id: 'v', duration: 9 }] }) });
   assert.deepEqual(await r.getStaleIds(), ['x']);
   await r.refreshChannel('x');
   assert.equal((await r.getChannels())[0].photo, photo);
+  assert.equal((await r.getChannels())[0].banner, banner);
+  banner = null;
   photo = undefined; // canal sem foto não pode ser buscado de novo a cada hora
   await r.refreshChannel('x');
   assert.deepEqual([(await r.getChannels())[0].photo, await r.getStaleIds()], [null, []]);
@@ -201,4 +205,35 @@ test('categorias: alternam um vídeo de cada canal', () => {
   assert.ok(ids.every((id, i) => id !== ids[i + 1] && id[0] !== 's'));
   assert.deepEqual([mixes[0].anchor, mixes[0].videos[0].author], [9, 'a']);
   assert.deepEqual(mixes[1].videos.map((v) => v.id), ['d0', 'd1']);
+});
+
+const library = [
+  { id: 'c1', name: 'Manual do Mundo', section: 'Ciência', videos: [
+    { id: 'v1', title: 'Como fazer um vulcão', author: 'Manual do Mundo', duration: 10, publishedAt: '2026-01-01T00:00:00Z' },
+    { id: 'v2', title: 'Pão de queijo na airfryer', author: 'Manual do Mundo', duration: 10, publishedAt: '2026-02-01T00:00:00Z' }] },
+  { id: 'c2', name: '@cozinhafacil', section: 'Culinária', videos: [
+    { id: 'v3', title: 'Bolo simples', author: 'x', duration: 10, description: 'Serve com pão de queijo.' },
+    { id: 'v1', title: 'Como fazer um vulcão', author: 'x', duration: 10 }] },
+  { id: 'c3', name: 'Simulado', section: 'Outros', simulated: true, videos: [{ id: 'v9', title: 'Vulcão falso', duration: 10 }] },
+];
+const found = (query) => { const r = search(library, query); return [r.channels.map((c) => c.id), r.videos.map((v) => v.video.id)]; };
+
+test('busca: ignora acentos, maiúsculas, pontuação e palavras de ligação', () => {
+  assert.equal(normalize('  Pão, de QUEIJO!'), 'pao de queijo');
+  assert.deepEqual(found('Vulcao.'), [[], ['v1']]); // sem repetir, e sem o simulado
+  assert.deepEqual(found('queijo da airfryer'), [[], ['v2']]);
+});
+
+test('busca: título antes da descrição, e a posição serve para tocar', () => {
+  assert.deepEqual(found('pão de queijo'), [[], ['v2', 'v3']]);
+  const { channel, index } = search(library, 'pão de queijo').videos[0];
+  assert.equal(channel.videos[index].id, 'v2');
+});
+
+test('busca: canal pelo nome, pelo nome ditado separado e pela categoria', () => {
+  assert.deepEqual(found('manual mundo'), [['c1'], ['v2', 'v1']]);
+  assert.deepEqual(found('cozinha fácil')[0], ['c2']);
+  assert.deepEqual(found('culinaria')[0], ['c2']);
+  assert.deepEqual(found(' . '), [[], []]);
+  assert.deepEqual(found('inexistente'), [[], []]);
 });

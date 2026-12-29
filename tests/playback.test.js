@@ -140,3 +140,15 @@ test('vídeo escolhido antes de o player ficar pronto é mantido', () => {
   p.clearTimers();
   assert.deepEqual([p.mode, calls], ['demand', [['b', 0]]]);
 });
+
+test('som bloqueado: não impede recolher, e ligar o som no YouTube tira o aviso', (t) => {
+  const { p } = setup(t);
+  p.handleAutoplayBlocked(); p.handleState(1);
+  assert.deepEqual([p.notice.type, p.hasProblem], ['muted', false]);
+  p.syncMuted(false); // o player ainda não confirmou o mute()
+  assert.equal(p.notice.type, 'muted');
+  p.syncMuted(true); p.syncMuted(false);
+  assert.deepEqual([p.muted, p.notice], [false, null]);
+  p.handleError(150);
+  assert.equal(p.hasProblem, true);
+});

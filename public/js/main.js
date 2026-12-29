@@ -10,14 +10,16 @@ import { createFocus } from './nav/focus.js';
 import { createGuide } from './ui/guide.js';
 import { createSections } from './ui/sections.js';
 import { createWatch } from './ui/watch.js';
+import { createSearch } from './ui/search.js';
 import { createManage } from './ui/manage.js';
+import { createScrollRail } from './ui/scroll-rail.js';
 import { createLab } from './ui/lab.js';
 import { createDiagnostics } from './diagnostics.js';
 import { $, setText, showNotice, hhmm, isTv, isTyping, isVisible } from './ui/dom.js';
 
 const params = new URLSearchParams(location.search);
 const html = document.documentElement;
-const VIEWS = ['watch', 'manage', 'settings', 'lab'];
+const VIEWS = ['watch', 'search', 'manage', 'settings', 'lab'];
 
 const storage = createLocalStorage(); // <- ponto de troca para o Supabase
 let diagnostics;
@@ -36,7 +38,7 @@ let focusBefore = null;
 let touchFull = false; // tela cheia no celular: só o botão ✕ ou sair dela restauram
 let scrollBefore = 0;
 const immersive = new ImmersiveTimer({
-  canCollapse: () => autoImmersive() && canImmerse() && playback.isPlaying && !playback.notice,
+  canCollapse: () => autoImmersive() && canImmerse() && playback.isPlaying && !playback.hasProblem,
   onChange(active) {
     if (active) {
       focusBefore = document.activeElement === playback.iframe ? focusOutsideFrame : document.activeElement;
@@ -58,8 +60,10 @@ const immersive = new ImmersiveTimer({
 function holdFocus() {
   if (isTv() && immersive.active && document.activeElement !== $('key-catcher')) $('key-catcher').focus({ preventScroll: true });
 }
-const canImmerse = () => document.body.dataset.view === 'watch' && !isTyping() && !document.hidden;
-const isWide = () => isTv() || innerWidth >= 1024;
+// Canais e Ajustes só recolhem se a pessoa pediu tela cheia ali (na TV, nunca: o
+// player fica escondido nessas seções).
+const canImmerse = () => (document.body.dataset.view === 'watch' || (!isTv() && !!document.fullscreenElement)) && !isTyping() && !document.hidden && !(search && search.listening);
+const isWide = () => html.classList.contains('wide');
 // Sem escolha do usuário: ligado em TV e desktop, desligado em telas pequenas.
 const autoImmersive = () => (settings.immersive === null ? isWide() : settings.immersive);
 
@@ -91,7 +95,7 @@ function openIfPlaying() {
   if (!openPending || playback.playerState !== STATE.PLAYING) return;
   if (watch.introducing) return setTimeout(openIfPlaying, 200); // o nome do canal aparece antes
   openPending = false;
-  if (canImmerse() && !playback.notice) setTimeout(() => immersive.collapse(), 0);
+  if (canImmerse() && !playback.hasProblem) setTimeout(() => immersive.collapse(), 0);
 }
 
 function stepChannel(delta) {
@@ -128,6 +132,7 @@ async function refreshChannels() {
   channels = await repository.getChannels();
   mixes = buildMixes(channels, NO_SECTION);
   manage.setChannels(channels);
+  search.setChannels(channels);
   const all = [...channels, ...mixes];
   const same = playback.channel && all.find((c) => c.id === playback.channel.id);
   if (same) playback.replaceChannel(same); // não interrompe o vídeo atual
@@ -153,6 +158,7 @@ let guide;
 let watch;
 let sections;
 let manage;
+let search;
 const focus = createFocus({ defaultElement: () => (document.body.dataset.view === 'watch' ? $('btn-play') : document.querySelector('.tabs [aria-current="page"]')) });
 
 function setView(view, { push = true } = {}) {
@@ -170,7 +176,31 @@ function setView(view, { push = true } = {}) {
     else tab.removeAttribute('aria-current');
   }
   if (view !== previous) $('stage').scrollTop = 0;
+  if (view !== 'search' && search) search.cancel();
   syncPlayerVisibility();
+  // Quem estava em um resultado da busca, que sumiu, segue nos controles.
+  const active = document.activeElement;
+  if (view === 'watch' && previous === 'search' && isTv() && (active === document.body || !isVisible(active))) $('btn-play').focus({ preventScroll: true });
+}
+
+/** Logo: Assistir como ao abrir o app, no topo e com todos os canais. O vídeo segue. */
+function goHome() {
+  $('stage').scrollTop = 0;
+  $('guide').scrollTop = 0;
+  showSection(null);
+  setView('watch');
+}
+
+/** Silencia o vídeo enquanto o microfone ouve, e só devolve o som que tirou. */
+let mutedForVoice = false;
+function hushForVoice(listening) {
+  if (listening && playback.isPlaying && !playback.muted) {
+    playback.toggleMute();
+    mutedForVoice = true;
+  } else if (!listening && mutedForVoice) {
+    mutedForVoice = false;
+    if (playback.muted) playback.toggleMute();
+  }
 }
 
 function syncPlayerVisibility() {
@@ -247,6 +277,8 @@ function bindSettings() {
     $('set-fullscreen').setAttribute('aria-checked', String(settings.tvFullscreen));
     $('set-immersive').setAttribute('aria-checked', String(autoImmersive()));
     $('set-wheel').setAttribute('aria-checked', String(settings.wheelHorizontal));
+    $('set-motion').setAttribute('aria-checked', String(settings.motion));
+    html.classList.toggle('still', !settings.motion);
     $('set-debug').setAttribute('aria-checked', String(diagnostics.enabled));
     $('tab-lab').hidden = !diagnostics.enabled;
   };
@@ -279,6 +311,7 @@ function bindSettings() {
   });
   $('set-immersive').addEventListener('click', () => save({ immersive: !autoImmersive() }));
   $('set-wheel').addEventListener('click', () => save({ wheelHorizontal: !settings.wheelHorizontal }));
+  $('set-motion').addEventListener('click', () => save({ motion: !settings.motion }));
   $('set-debug').addEventListener('click', () => { diagnostics.setEnabled(!diagnostics.enabled); show(); });
   $('btn-restore').addEventListener('click', async () => {
     try {
@@ -312,7 +345,7 @@ const mediaAction = (event) => MEDIA[MEDIA_NAMES[event.key] || event.keyCode];
 
 let lastPop = 0;
 function goBack() {
-  if (manage.closeForm()) return;
+  if (search.cancel() || manage.closeForm()) return;
   if (document.body.dataset.view === 'watch') return;
   // O navegador da LG pode também voltar sozinho. Espera para não voltar duas vezes.
   const pressed = Date.now();
@@ -429,12 +462,25 @@ async function start() {
   });
   sections = createSections({ onSelect: showSection, onBrowse: browse });
   manage = createManage({ repository, onChanged: refreshChannels });
+  search = createSearch({
+    onTune: (channel) => { openWhenPlaying(); selectChannel(channel); setView('watch'); },
+    onPick: (channel, index) => { openWhenPlaying(); playback.playOnDemand(channel, index); setView('watch'); },
+    onListening: hushForVoice,
+    log,
+  });
   createLab();
+  createScrollRail();
   playback.addEventListener('change', () => { guide.setCurrent(playback.channel); openIfPlaying(); });
 
   diagnostics.setEnabled(params.get('debug') === 'true');
   bindSettings();
-  for (const tab of document.querySelectorAll('[data-goto]')) tab.addEventListener('click', () => setView(tab.dataset.goto));
+  for (const tab of document.querySelectorAll('[data-goto]')) {
+    tab.addEventListener('click', () => {
+      setView(tab.dataset.goto);
+      if (tab.dataset.goto === 'search') search.open();
+    });
+  }
+  $('btn-home').addEventListener('click', goHome);
   addEventListener('resize', syncPlayerVisibility);
   document.addEventListener('fullscreenchange', onFullscreenChange);
   $('btn-exit').addEventListener('click', exitTouchFull);
@@ -446,7 +492,7 @@ async function start() {
 
   const tick = () => {
     setText($('clock'), hhmm(Date.now()));
-    if (playback.player) playback.muted = !!playback.player.isMuted();
+    if (playback.player) playback.syncMuted(playback.player.isMuted());
     watch.render();
     guide.update();
     holdFocus();

@@ -11,6 +11,7 @@
   --bg: #0b0c0a;
   --surface: #161814;
   --surface-2: #22251f;
+  --surface-on: #303b0c; /* card em foco no guia: o limão da marca, bem escuro */
   --line: #3a3e35;
   --text: #f4f6ef;
   --text-2: #b3b8aa;
@@ -27,8 +28,9 @@
   --focus: .2rem;
 
   --edge: 10px;        /* margem em volta do player no modo imersivo */
-  --guide-label: 13rem;
+  --cover: 10.25rem;   /* altura das capas no guia (telas largas) */
+  --about: 9.25rem;    /* altura do texto embaixo delas, na linha em uso */
 }
 /* Na TV: preto puro, porque a tela mostra o quase preto como cinza. */
-html[data-ui="tv"] { --bg: #000; }
+html[data-ui="tv"] { --bg: #000; --cover: 7.75rem; }
 html.immersive { --bg: #000; }

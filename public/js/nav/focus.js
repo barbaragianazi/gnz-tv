@@ -42,6 +42,8 @@ export function createFocus({ defaultElement }) {
   function focus(node) {
     pointerLast = false;
     node.focus({ preventScroll: true });
+    // No guia largo, quem rola é a própria linha ao abrir (ui/active-row.js).
+    if (document.documentElement.classList.contains('wide') && node.closest('.guide-row')) return;
     node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
@@ -74,9 +76,26 @@ export function createFocus({ defaultElement }) {
       if (next) return focus(next);
     }
 
+    // De uma linha do guia para a vizinha: pela ordem, e não pela distância, que
+    // muda enquanto as linhas deslizam.
+    if (row && !horizontal && row.matches('.guide-row')) {
+      let next = row;
+      do next = step < 0 ? next.previousElementSibling : next.nextElementSibling; while (next && !next.matches('.guide-row'));
+      if (next) {
+        const center = (node) => { const r = node.getBoundingClientRect(); return (r.left + r.right) / 2; };
+        const distance = (node) => Math.abs(center(node) - center(from));
+        const nodes = [...next.querySelectorAll(FOCUSABLE)].filter((node) => reachableRect(node, from));
+        if (nodes.length) return focus(nodes.reduce((a, b) => (distance(b) < distance(a) ? b : a)));
+      }
+    }
+
     const fromScroller = scrollParent(from);
+    // No menu lateral se entra pela seta ←. Subindo ou descendo, ele poderia estar
+    // mais perto do que o item seguinte e desviaria o foco.
+    const skipMenu = !horizontal && document.documentElement.classList.contains('wide') && !from.closest('.tabs');
     const items = [];
     for (const node of document.querySelectorAll(FOCUSABLE)) {
+      if (skipMenu && node.closest('.tabs')) continue;
       if (node === from || !isVisible(node) || (row && horizontal && row.contains(node))) continue;
       // Ao subir ou descer, as abas de seção contam como uma faixa inteira (senão
       // o foco as pularia) e se entra pela aba selecionada.
@@ -103,8 +122,13 @@ export function createFocus({ defaultElement }) {
     handleKey(event) {
       const direction = directionOf(event);
       if (!direction || event.ctrlKey || event.altKey || event.metaKey) return false;
-      // No campo de texto, ← e → movem o cursor.
-      if (isTyping() && (direction === 'left' || direction === 'right')) return false;
+      // No campo de texto, ← e → movem o cursor. Na TV, saem dele quando o cursor
+      // já está na ponta: não há Tab no controle para chegar ao menu.
+      if (isTyping() && (direction === 'left' || direction === 'right')) {
+        const { selectionStart, selectionEnd, value } = document.activeElement;
+        const atEdge = selectionStart === selectionEnd && selectionStart === (direction === 'left' ? 0 : value.length);
+        if (!isTv() || !atEdge) return false;
+      }
       event.preventDefault();
       move(direction);
       return true;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importChannel, isPlayable, parseDuration } from '../server/youtube.js';
+import { importChannel, isPlayable, parseDuration, summary } from '../server/youtube.js';
 import { GET } from '../api/channel.js';
 
 const ID = `UC${'x'.repeat(22)}`;
@@ -12,7 +12,7 @@ const video = (id, extra = {}) => ({
   ...(extra.live ? { liveStreamingDetails: {} } : {}),
 });
 
-function fake({ long = true, videos }) {
+function fake({ long = true, banner = 'https://yt3.googleusercontent.com/capa', videos }) {
   const calls = [];
   const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
   return {
@@ -21,7 +21,7 @@ function fake({ long = true, videos }) {
       const url = new URL(address);
       calls.push({ url, options });
       const name = url.pathname.split('/').pop();
-      if (name === 'channels') return reply(200, { items: [{ id: ID, snippet: { title: 'Canal', thumbnails: { medium: { url: 'https://yt3.ggpht.com/foto' } } }, contentDetails: { relatedPlaylists: { uploads: `UU${ID.slice(2)}` } } }] });
+      if (name === 'channels') return reply(200, { items: [{ id: ID, snippet: { title: 'Canal', thumbnails: { medium: { url: 'https://yt3.ggpht.com/foto' } } }, contentDetails: { relatedPlaylists: { uploads: `UU${ID.slice(2)}` } }, brandingSettings: { image: { bannerExternalUrl: banner } } }] });
       if (name === 'playlistItems') {
         if (url.searchParams.get('playlistId').startsWith('UULF') && !long) return reply(404, {});
         return reply(200, { items: videos.map((v) => ({ contentDetails: { videoId: v.id } })) });
@@ -33,6 +33,12 @@ function fake({ long = true, videos }) {
 
 test('duração ISO 8601', () => {
   assert.deepEqual(['PT15M33S', 'PT1H', 'P1DT1S', 'P0D', undefined].map(parseDuration), [933, 3600, 86401, 0, 0]);
+});
+
+test('resumo da descrição', () => {
+  assert.equal(summary('Primeira linha.\n\nSiga: https://x.com/a\n#tag\ncontato@x.com\n-----\nSegunda  linha.'), 'Primeira linha. Segunda linha.');
+  assert.equal(summary('palavra '.repeat(10), 20), 'palavra palavra…');
+  assert.equal(summary(undefined), '');
 });
 
 test('filtra o que não toca', () => {
@@ -51,8 +57,16 @@ test('importa do mais novo para o mais antigo, com a chave só no cabeçalho', a
   const result = await importChannel('youtube.com/@canal', { key: 'segredo', fetch: f.fetch });
   assert.deepEqual(result.videos.map((v) => v.id), ['novo', 'velho', 'curto']);
   assert.equal(result.photo, 'https://yt3.ggpht.com/foto');
+  assert.equal(result.banner, 'https://yt3.googleusercontent.com/capa');
   assert.equal(f.calls[0].url.searchParams.get('forHandle'), '@canal');
   assert.ok(f.calls.every((c) => !c.url.href.includes('segredo') && c.options.headers['X-Goog-Api-Key'] === 'segredo'));
+});
+
+test('capa: sem ela, ou de outro endereço, devolve null', async () => {
+  for (const banner of [undefined, 'https://exemplo.com/capa']) {
+    const f = fake({ banner: banner || null, videos: [video('a')] });
+    assert.equal((await importChannel('youtube.com/@canal', { key: 'k', fetch: f.fetch })).banner, null);
+  }
 });
 
 test('sem a lista de vídeos longos, corta até 3 minutos', async () => {

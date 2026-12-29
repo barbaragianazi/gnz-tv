@@ -21,6 +21,35 @@ export function avatar({ photo }) {
   return el('img', { class: 'avatar', src: photo, alt: '', referrerpolicy: 'no-referrer', onerror: (e) => e.target.remove() });
 }
 
+/**
+ * Capa do vídeo. A grande nem sempre existe: o YouTube devolve no lugar uma
+ * imagem cinza de 120px, e aí vale a capa padrão, que existe sempre.
+ */
+export function cover(id, big) {
+  const src = (name) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/${name}.jpg`;
+  const node = el('img', { alt: '', loading: 'lazy' });
+  if (big) {
+    const fallback = () => { if (!node.src.endsWith('/hqdefault.jpg')) node.src = src('hqdefault'); };
+    node.addEventListener('error', fallback);
+    node.addEventListener('load', () => { if (node.naturalWidth <= 120) fallback(); });
+  }
+  node.src = src(big ? 'hq720' : 'hqdefault');
+  return node;
+}
+
+/**
+ * Capa do canal: a imagem larga do topo dele no YouTube, só a faixa central
+ * (3:1), onde ficam o nome e o logo. Sem ela, vale a capa de um vídeo.
+ */
+export function channelCover({ banner, videos }) {
+  const fallback = () => (videos && videos.length ? cover(videos[0].id, true) : '');
+  if (!banner) return fallback();
+  return el('img', {
+    src: `${banner.split('=')[0]}=w960-fcrop64=1,3333527dccccad82-rj`, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer',
+    onerror: (e) => e.target.replaceWith(fallback()),
+  });
+}
+
 /** Ícone do conjunto declarado no index.html, com o nome que aparece ao focar. */
 export function iconButton(icon, label, props) {
   const node = el('button', { ...props, class: 'icon' }, el('span', { class: 'tip', text: label }));

@@ -4,7 +4,7 @@
 import { buildLineup } from '../core/lineup.js';
 import { parseChannelUrl } from '../core/youtube-url.js';
 
-const DEFAULT_SETTINGS = { immersive: null, wheelHorizontal: true, tvFullscreen: true, byCategory: false, lastChannelId: null };
+const DEFAULT_SETTINGS = { immersive: null, wheelHorizontal: true, tvFullscreen: true, motion: true, byCategory: false, lastChannelId: null };
 export const NO_SECTION = 'Outros';
 const SIMULATED_COUNT = 5;
 const HOUR = 3600000;
@@ -45,8 +45,8 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
   /** Busca os vídeos reais. Sem chave no servidor, devolve null (simulado). */
   async function fetchVideos(url) {
     try {
-      const { youtubeId, title, photo = null, videos } = await importChannel(url);
-      return { youtubeId, title, photo, videos, fetchedAt: now() };
+      const { youtubeId, title, photo = null, banner, videos } = await importChannel(url);
+      return { youtubeId, title, photo, banner, videos, described: true, fetchedAt: now() };
     } catch (error) {
       if (error.code === 'not_configured') return null;
       throw error;
@@ -80,7 +80,7 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
         // só muda quando a lista muda. A programação recomeça a cada busca, para
         // os vídeos novos irem ao ar logo em seguida.
         const videos = real ? buildLineup(c.videos, { seed: c.youtubeId, now: c.fetchedAt }) : simulatedVideos(c.id);
-        return { ...c, kind: 'user', section: c.section || NO_SECTION, simulated: !real, photo: (real && c.photo) || null, videos, anchor: real ? c.fetchedAt : null, videoCount: real ? c.videos.length : 0 };
+        return { ...c, kind: 'user', section: c.section || NO_SECTION, simulated: !real, photo: (real && c.photo) || null, banner: (real && c.banner) || null, videos, anchor: real ? c.fetchedAt : null, videoCount: real ? c.videos.length : 0 };
       });
       const all = [...demos, ...users];
       // Agrupa por seção, na ordem em que elas aparecem; 'Outros' por último.
@@ -109,7 +109,7 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
           data = await load();
           checkSameChannel(data, imported, id);
           user = data.user.find((c) => c.id === id);
-          Object.assign(user, imported || { youtubeId: null, title: null, photo: null, videos: null, fetchedAt: null }, { url: parsed.url });
+          Object.assign(user, imported || { youtubeId: null, title: null, photo: null, banner: null, videos: null, fetchedAt: null }, { url: parsed.url });
         }
         user.section = cleanSection(section);
         user.name = cleanName(name) || user.title || parsed.value;
@@ -138,8 +138,9 @@ export function createRepository({ storage, demoChannels, importChannel, now = (
     },
 
     async getStaleIds() {
-      // Sem o campo da foto: canal salvo por uma versão anterior.
-      return (await load()).user.filter((c) => c.photo === undefined || !isFresh(c, REFRESH_AFTER)).map((c) => c.id);
+      // Sem a foto, a capa ou as descrições: canal salvo por uma versão anterior.
+      // Canal que não tem capa guarda null e não entra aqui.
+      return (await load()).user.filter((c) => c.photo === undefined || c.banner === undefined || !c.described || !isFresh(c, REFRESH_AFTER)).map((c) => c.id);
     },
 
     async deleteChannel(id) {

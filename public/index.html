@@ -30,17 +30,27 @@
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 16.2V20h3.8L18.6 9.2l-3.8-3.8zM21.4 6.4c.4-.4.4-1 0-1.4L19 2.6c-.4-.4-1-.4-1.4 0l-1.7 1.7 3.8 3.8z"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.7 6.3A8 8 0 1 0 19.8 14h-2.6A5.5 5.5 0 1 1 12 6.5c1.5 0 2.9.6 3.9 1.6L13 11h7V4z"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 1.5h4V7H4V4.5h4zM5.5 8.5h13L17.6 21H6.4z"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 7.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2zM8 3l4 4.5L16 3"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h12M3 12h8M3 18h8M18 11v8M14 15h8"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-lab" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M15.8 15.8L21 21"/><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 4h6v2.6H6.6V10H4zM14 4h6v6h-2.6V6.6H14zM4 14h2.6v3.4H10V20H4zM17.4 14H20v6h-6v-2.6h3.4z"/></symbol>
   </svg>
   <!-- Regra do layout: NADA pode ficar por cima do player (termos do YouTube). -->
   <div class="app">
+    <!-- Luz de fundo com as cores da capa. Fica atrás de tudo, nunca sobre o player. -->
+    <div class="ambient" id="ambient" aria-hidden="true"></div>
     <header class="top">
-      <p class="logo"><img src="logo/logo-gnz-tv.svg" alt="GNZ.TV" width="566" height="172"></p>
+      <button type="button" class="logo" id="btn-home" aria-label="GNZ.TV, tela inicial"><img src="logo/logo-gnz-tv.svg" alt="" width="566" height="172"></button>
       <nav class="tabs" aria-label="Seções">
-        <button type="button" data-goto="watch">Assistir</button>
-        <button type="button" data-goto="manage">Canais</button>
-        <button type="button" data-goto="settings">Ajustes</button>
-        <button type="button" data-goto="lab" id="tab-lab" hidden>Testes</button>
+        <button type="button" data-goto="watch"><svg aria-hidden="true"><use href="#i-tv"/></svg><span class="tab-label">Assistir</span></button>
+        <button type="button" data-goto="search"><svg aria-hidden="true"><use href="#i-search"/></svg><span class="tab-label">Buscar</span></button>
+        <button type="button" data-goto="manage"><svg aria-hidden="true"><use href="#i-list"/></svg><span class="tab-label">Canais</span></button>
+        <button type="button" data-goto="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span class="tab-label">Ajustes</span></button>
+        <button type="button" data-goto="lab" id="tab-lab" hidden><svg aria-hidden="true"><use href="#i-lab"/></svg><span class="tab-label">Testes</span></button>
       </nav>
       <time class="clock" id="clock"></time>
     </header>
@@ -59,11 +69,11 @@
       <section class="now" aria-label="No ar">
         <div class="now-info" id="now-info">
           <div class="ident" id="ident" aria-hidden="true" hidden></div>
-          <p class="now-status"><span class="badge" id="mode-badge"></span> <span id="now-channel"></span> <b class="new" id="now-new" hidden>Novo</b></p>
+          <p class="now-status"><span class="badge" id="mode-badge"></span> <span id="now-channel"></span> <span class="muted" id="now-meta"></span> <b class="new" id="now-new" hidden>Novo</b></p>
           <h1 id="now-title">Carregando…</h1>
-          <p class="muted" id="now-meta"></p>
-          <p class="muted" id="now-next"></p>
           <p class="notice" id="notice" role="status" hidden></p>
+          <p class="now-about" id="now-about"></p>
+          <p class="muted" id="now-next"></p>
         </div>
         <div class="controls" data-nav-row>
           <div class="transport">
@@ -85,9 +95,17 @@
       </section>
 
       <aside class="panel">
-        <section class="view view-watch" aria-labelledby="next-title">
-          <h2 id="next-title">A seguir</h2>
-          <div class="up-next" id="up-next"></div>
+        <section class="view view-search" aria-labelledby="search-title">
+          <h2 id="search-title">Buscar</h2>
+          <form id="search-form" class="search-form" role="search" novalidate>
+            <input id="input-search" type="text" enterkeyhint="search" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Canal, vídeo ou assunto" aria-labelledby="search-title" aria-describedby="search-hint">
+            <button type="button" class="icon" id="btn-clear" hidden><svg aria-hidden="true"><use href="#i-close"/></svg><span class="tip">Limpar</span></button>
+            <button type="button" class="icon" id="btn-mic" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic"/></svg><span class="tip">Buscar por voz</span></button>
+          </form>
+          <p class="hint" id="search-hint"></p>
+          <p class="notice" id="search-message" role="status" hidden></p>
+          <p class="hint" id="search-status" role="status"></p>
+          <div class="search-results" id="search-results"></div>
         </section>
 
         <section class="view view-manage" aria-labelledby="manage-title">
@@ -119,6 +137,7 @@
             </div>
           </form>
           <p class="notice" id="manage-message" role="status" hidden></p>
+          <div class="section-bar" id="manage-filters" data-nav-row role="group" aria-label="Filtrar canais por categoria" hidden></div>
           <div class="manage-list" id="manage-list"></div>
         </section>
 
@@ -129,6 +148,7 @@
             <button type="button" class="switch" role="switch" id="set-fullscreen"><span>Esconder a barra do navegador<small>Ao apertar a primeira tecla do controle.</small></span></button>
             <button type="button" class="switch" role="switch" id="set-immersive"><span>Esconder controles automaticamente<small>Após 5 segundos sem interação, enquanto o vídeo toca.</small></span></button>
             <button type="button" class="switch" role="switch" id="set-wheel"><span>Roda move o guia na horizontal<small>Vale só com o ponteiro sobre os programas.</small></span></button>
+            <button type="button" class="switch" role="switch" id="set-motion"><span>Transições suaves<small>Vale mesmo com as animações desligadas no sistema.</small></span></button>
             <button type="button" class="switch" role="switch" id="set-debug"><span>Painel de diagnóstico<small>Também pode ser aberto com ?debug=true no endereço.</small></span></button>
             <button type="button" id="btn-restore">Restaurar canais de demonstração</button>
           </div>
@@ -171,6 +191,8 @@
         <div class="guide-scroller" id="guide"></div>
       </section>
     </main>
+    <!-- Só para o ponteiro: o teclado já rola a página ao andar pelos itens. -->
+    <div class="scroll-rail" id="scroll-rail" title="Clique e arraste para rolar" aria-hidden="true" hidden></div>
   </div>
 
   <aside class="debug" id="debug" aria-label="Diagnóstico" hidden></aside>

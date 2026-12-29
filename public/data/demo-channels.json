@@ -6,11 +6,16 @@
       "name": "GNZ Cinema",
       "section": "Filmes",
       "videos": [
-        { "id": "aqz-KE-bpKQ", "title": "Big Buck Bunny", "author": "Blender", "duration": 634 },
-        { "id": "eRsGyueVLvQ", "title": "Sintel", "author": "Blender", "duration": 888 },
-        { "id": "R6MlUcmOul8", "title": "Tears of Steel", "author": "Blender", "duration": 734 },
-        { "id": "Y-rmzh0PI3c", "title": "Cosmos Laundromat", "author": "Blender", "duration": 730 },
-        { "id": "_cMxraX_5RE", "title": "Sprite Fright", "author": "Blender Studio", "duration": 629 }
+        { "id": "aqz-KE-bpKQ", "title": "Big Buck Bunny", "author": "Blender", "duration": 634,
+          "description": "Um coelho gigante e tranquilo perde a paciência com três roedores que atormentam a floresta e prepara a revanche." },
+        { "id": "eRsGyueVLvQ", "title": "Sintel", "author": "Blender", "duration": 888,
+          "description": "Uma jovem atravessa o mundo em busca do filhote de dragão que ela criou e perdeu." },
+        { "id": "R6MlUcmOul8", "title": "Tears of Steel", "author": "Blender", "duration": 734,
+          "description": "Em uma Amsterdã do futuro, um grupo de guerreiros e cientistas tenta salvar o mundo de robôs destruidores." },
+        { "id": "Y-rmzh0PI3c", "title": "Cosmos Laundromat", "author": "Blender", "duration": 730,
+          "description": "Em uma ilha deserta, uma ovelha sem esperança conhece um estranho que oferece a ela outras vidas." },
+        { "id": "_cMxraX_5RE", "title": "Sprite Fright", "author": "Blender Studio", "duration": 629,
+          "description": "Um passeio de adolescentes pela floresta vira uma comédia de terror quando eles encontram criaturinhas nada inofensivas." }
       ]
     },
     {
@@ -18,11 +23,16 @@
       "name": "GNZ Curtas",
       "section": "Filmes",
       "videos": [
-        { "id": "WhWc3b3KhnY", "title": "Spring", "author": "Blender Studio", "duration": 464 },
-        { "id": "mN0zPOpADL4", "title": "Agent 327: Operation Barbershop", "author": "Blender Studio", "duration": 231 },
-        { "id": "SkVqJ1SGeL0", "title": "Caminandes 3: Llamigos", "author": "Blender", "duration": 150 },
-        { "id": "PVGeM40dABA", "title": "Coffee Run", "author": "Blender Studio", "duration": 184 },
-        { "id": "UXqq0ZvbOnk", "title": "CHARGE", "author": "Blender Studio", "duration": 262 }
+        { "id": "WhWc3b3KhnY", "title": "Spring", "author": "Blender Studio", "duration": 464,
+          "description": "Uma pastora e seu cachorro enfrentam espíritos antigos para que a primavera possa chegar." },
+        { "id": "mN0zPOpADL4", "title": "Agent 327: Operation Barbershop", "author": "Blender Studio", "duration": 231,
+          "description": "O agente 327 investiga uma barbearia suspeita e acaba em uma briga com um velho inimigo." },
+        { "id": "SkVqJ1SGeL0", "title": "Caminandes 3: Llamigos", "author": "Blender", "duration": 150,
+          "description": "No frio da Patagônia, a lhama Koro disputa frutas com um pinguim muito esperto." },
+        { "id": "PVGeM40dABA", "title": "Coffee Run", "author": "Blender Studio", "duration": 184,
+          "description": "Movida a café, uma mulher corre pelas lembranças boas e ruins de um relacionamento." },
+        { "id": "UXqq0ZvbOnk", "title": "CHARGE", "author": "Blender Studio", "duration": 262,
+          "description": "Em um mundo sem energia, um velho soldado invade uma fábrica de baterias e encontra um robô de segurança." }
       ]
     },
     {
@@ -30,12 +40,18 @@
       "name": "GNZ Ciência",
       "section": "Ciência",
       "videos": [
-        { "id": "4czjS9h4Fpg", "title": "Perseverance: descida e pouso em Marte", "author": "NASA", "duration": 205 },
-        { "id": "libKVRa01L8", "title": "Solar System 101", "author": "National Geographic", "duration": 250 },
-        { "id": "JQVmkDUkZT4", "title": "What Are You?", "author": "Kurzgesagt", "duration": 387 },
-        { "id": "HdPzOWlLrbE", "title": "Origins of the Universe 101", "author": "National Geographic", "duration": 349 },
-        { "id": "GoW8Tf7hTGA", "title": "Star Size Comparison 2", "author": "morn1415", "duration": 410 },
-        { "id": "aircAruvnKk", "title": "But what is a neural network?", "author": "3Blue1Brown", "duration": 1120 }
+        { "id": "4czjS9h4Fpg", "title": "Perseverance: descida e pouso em Marte", "author": "NASA", "duration": 205,
+          "description": "As câmeras da NASA mostram a descida e o pouso do robô Perseverance em Marte, em fevereiro de 2021." },
+        { "id": "libKVRa01L8", "title": "Solar System 101", "author": "National Geographic", "duration": 250,
+          "description": "Uma introdução ao Sistema Solar: o Sol, os planetas e os outros corpos que giram ao redor dele." },
+        { "id": "JQVmkDUkZT4", "title": "What Are You?", "author": "Kurzgesagt", "duration": 387,
+          "description": "Você é o seu corpo? Uma reflexão sobre células, identidade e onde você começa e termina." },
+        { "id": "HdPzOWlLrbE", "title": "Origins of the Universe 101", "author": "National Geographic", "duration": 349,
+          "description": "Como o Universo começou e o que a teoria do Big Bang explica sobre a origem de tudo." },
+        { "id": "GoW8Tf7hTGA", "title": "Star Size Comparison 2", "author": "morn1415", "duration": 410,
+          "description": "Dos planetas às maiores estrelas conhecidas, uma comparação de tamanhos que faz o Sol parecer pequeno." },
+        { "id": "aircAruvnKk", "title": "But what is a neural network?", "author": "3Blue1Brown", "duration": 1120,
+          "description": "O que é uma rede neural, explicado com imagens a partir do reconhecimento de números escritos à mão." }
       ]
     }
   ]

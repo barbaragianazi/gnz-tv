@@ -33,6 +33,9 @@ export class Playback extends EventTarget {
   get video() { return this.channel ? this.channel.videos[this.index] || null : null; }
   get isPlaying() { return this.playerState === STATE.PLAYING || this.playerState === STATE.BUFFERING; }
 
+  /** Aviso que precisa ficar à vista. O de som bloqueado não: o vídeo está tocando. */
+  get hasProblem() { return !!this.notice && this.notice.type !== 'muted'; }
+
   /** Segundos de atraso (+) ou adiantamento (-) em relação à grade. */
   get drift() {
     if (this.mode !== 'tv' || this.slotStart === null || !this.player || !this.started) return 0;
@@ -118,6 +121,18 @@ export class Playback extends EventTarget {
     else this.player.mute();
     this.muted = !this.muted;
     if (this.notice && this.notice.type === 'muted') this.notice = null;
+    this.emit();
+  }
+
+  /**
+   * O som também muda pelo botão do próprio YouTube: aí o aviso já não vale.
+   * O player demora a confirmar o mute(), então só conta depois de confirmado.
+   */
+  syncMuted(muted) {
+    this.muted = !!muted;
+    if (muted) this.muteConfirmed = true;
+    if (muted || !this.muteConfirmed || !this.notice || this.notice.type !== 'muted') return;
+    this.notice = null;
     this.emit();
   }
 
@@ -244,7 +259,8 @@ export class Playback extends EventTarget {
     this.log('player', 'autoplay com som bloqueado; tentando sem som');
     this.player.mute();
     this.muted = true;
-    this.notice = { type: 'muted', text: 'O navegador bloqueou o som automático. Selecione Ativar som.' };
+    this.muteConfirmed = false;
+    this.notice = { type: 'muted', text: 'Ativar som' };
     this.player.play();
     this.emit();
   }

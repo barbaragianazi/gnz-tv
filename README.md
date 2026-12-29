@@ -105,6 +105,21 @@ A chave é gratuita e dá direito a [10.000 unidades por dia](https://developers
 
 **Shorts:** a API não informa o que é Short. O app usa uma lista do YouTube só com vídeos longos, que não é documentada e pode deixar de existir. Nesse caso, ele passa a ignorar vídeos de até 3 minutos.
 
+## Buscar por texto ou por voz
+
+A seção **Buscar** procura nos canais que você cadastrou e nos vídeos deles, não no YouTube inteiro. Acentos e maiúsculas não importam. Escolher um vídeo o toca desde o início; escolher um canal o sintoniza.
+
+| Aparelho | Como falar |
+|---|---|
+| TV LG | Selecione o campo e use o microfone do controle ou do teclado que aparece na tela. Quem ouve é a TV, que escreve o texto no campo |
+| Celular | Toque no microfone verde, ou use o microfone do teclado |
+| Computador | Clique no microfone verde (Chrome, Edge ou Safari) |
+
+- Na primeira vez, o navegador pede permissão para usar o microfone.
+- O microfone verde exige HTTPS ou localhost. No endereço "Na mesma rede", o celular só busca digitando ou pelo microfone do teclado.
+- Enquanto ouve, o app silencia o vídeo. A GNZ.TV não grava nem recebe o áudio, mas o navegador pode enviá-lo ao serviço de voz dele (no Chrome, o do Google).
+- Em navegadores sem reconhecimento de voz, o botão não aparece.
+
 ## 7. Abrir o diagnóstico
 
 Acrescente `?debug=true` ao endereço, ou `&debug=true` se já houver `?modo=tv`. Outra opção, mais fácil com o controle: **Ajustes > Painel de diagnóstico**.
@@ -131,7 +146,7 @@ O painel mostra o navegador real da TV (linha **Motor**), o estado do player, er
 | "A chave da API é inválida" ou "não tem acesso" | Refaça os passos 2 a 5 do item 6 |
 | Canal aparece como "(simulado)" | O servidor está sem chave. Configure (item 6) e use **Atualizar vídeos** |
 | Erro 153 | O YouTube não recebeu o endereço do site; não abra como arquivo |
-| Sem som | O navegador bloqueou o som automático; selecione **Ativar som** |
+| Sem som | O navegador bloqueou o som automático; selecione o botão de som, com o balão **Ativar som** |
 | Selo "Atrasado" | Houve pausa, anúncio ou lentidão; use **Voltar à programação** |
 | Programa diferente em cada aparelho | Confira o relógio de cada um (linha **Relógio**) |
 
@@ -161,6 +176,7 @@ Edite `public/data/demo-channels.json`. O `id` é o código depois de `watch?v=`
 - **Barra do navegador na TV:** nenhum site pode escondê-la sozinho. O app faz isso na primeira tecla ou clique. Para desligar, use **Ajustes > Esconder a barra do navegador**.
 - **Tela cheia** esconde os controles da GNZ.TV e as barras do navegador (se ele permitir). Após 5 segundos sem interação, só os controles somem, porque o navegador exige um clique para entrar em tela cheia. Esse recolhimento automático pode ser desligado em Ajustes.
 - **O player é pausado em Canais e Ajustes na TV e no celular**, porque o YouTube não permite reprodução automática com o player escondido. Na volta, a programação é sincronizada.
+- **Só a linha do guia que está em uso mostra os textos**, com a descrição do YouTube. As outras ficam só com as miniaturas. O topo continua com o que está tocando, e o vídeo só muda quando você escolhe.
 - **Na TV, escolher um canal ou programa no guia abre o vídeo em tela cheia** assim que ele começa. Qualquer tecla traz o painel de volta.
 - **Botão Voltar na tela Assistir** pode sair do site, conforme o navegador da LG.
 - **Anúncios** do YouTube podem atrasar a programação.
@@ -174,11 +190,11 @@ public/
   data/                 canais de demonstração
   js/
     main.js             liga os módulos; teclado, ponteiro e modos
-    core/               programação e validação de links (sem tela)
+    core/               programação, busca e validação de links (sem tela)
     data/               repository (regras) e storage (LocalStorage)
     player/             YouTube IFrame API e modos TV / sob demanda
     nav/                foco, setas, roda e modo imersivo
-    ui/                 guia, controles, cadastro e testes
+    ui/                 guia, controles, busca, voz, cadastro e testes
     diagnostics.js      painel de diagnóstico
 api/channel.js          função da Vercel que importa um canal
 server/youtube.js       consulta à YouTube Data API

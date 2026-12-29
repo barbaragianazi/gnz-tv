@@ -8,4 +8,9 @@
   var isTv = /Web0S|webOS|SMART-?TV|Tizen|GoogleTV|Android TV/i.test(navigator.userAgent);
   var ui = mode === 'tv' ? 'tv' : mode ? 'web' : saved || (isTv ? 'tv' : 'web');
   document.documentElement.dataset.ui = ui === 'tv' ? 'tv' : 'web';
+  // Telas largas (TV e computador) usam o menu lateral e o destaque no topo.
+  var large = matchMedia('(min-width: 1024px)');
+  function apply() { document.documentElement.classList.toggle('wide', ui === 'tv' || large.matches); }
+  large.addEventListener('change', apply);
+  apply();
 })();

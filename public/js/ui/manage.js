@@ -1,7 +1,7 @@
 // Cadastro, edição e exclusão de canais.
 import { parseChannelUrl } from '../core/youtube-url.js';
 import { NO_SECTION } from '../data/repository.js';
-import { $, avatar, el, hhmm, iconButton, setText, showNotice } from './dom.js';
+import { $, avatar, channelCover, el, hhmm, iconButton, setText, showNotice } from './dom.js';
 
 const SUGGESTED = ['Notícias', 'Tecnologia', 'Psicologia', 'Culinária', 'Música', 'Filmes', 'Ciência', 'Esportes', 'Humor'];
 const NO_KEY = 'O canal está salvo, mas o servidor ainda não tem a chave do YouTube. Enquanto isso, ele toca vídeos de demonstração.';
@@ -16,6 +16,7 @@ export function createManage({ repository, onChanged }) {
   let editing = null;
   let confirming = null;
   let channels = [];
+  let filter = null;     // categoria mostrada na lista (null = Todos)
   let opener = null;
   let saving = false;
   const refreshing = new Set();
@@ -118,9 +119,11 @@ export function createManage({ repository, onChanged }) {
       setText($('btn-save'), 'Salvar canal');
     }
     await onChanged();
-    if (editing === target) closeForm();
     // Os canais são agrupados por categoria, então o novo nem sempre é o último.
     const saved = channels.find((c) => (target ? c.id === target.id : !before.has(c.id)));
+    // O canal salvo precisa aparecer, mesmo que seja de outra categoria.
+    if (filter && saved && saved.section !== filter) { filter = null; render(); }
+    if (editing === target) closeForm();
     if (saved && saved.simulated) say(NO_KEY);
     else say(target ? 'Alterações salvas.' : `${saved.name} salvo com ${saved.videoCount} vídeos.`, true);
   });
@@ -193,19 +196,39 @@ const when = new Date(c.fetchedAt);
       iconButton('i-edit', 'Editar', { 'data-key': `edit-${c.id}`, 'aria-label': `Editar ${c.name}`, onclick: () => openForm(c) }),
       iconButton('i-trash', 'Excluir', { 'data-key': `del-${c.id}`, 'aria-label': `Excluir ${c.name}`, onclick: () => remove(c) }),
     ];
-    return el('li', {}, avatar(c),
+    // A inicial fica atrás da foto e só aparece se ela faltar ou não carregar.
+    const photo = c.kind === 'demo' ? 'logo/icon-192.png' : c.photo;
+    return el('li', { class: 'channel-card' },
+      el('div', { class: 'channel-cover', 'aria-hidden': 'true' }, channelCover(c)),
+      el('span', { class: 'channel-photo', 'aria-hidden': 'true', text: c.name.replace(/^@/, '').charAt(0).toUpperCase() }, avatar({ photo })),
       el('div', { class: 'manage-text' }, el('strong', { text: c.name }), el('small', { text: asking ? 'Excluir este canal?' : describe(c) })),
       el('div', { class: 'manage-actions' }, ...actions));
   }
 
+  /** Mesmas abas de Assistir. A escolha vale só para esta tela. */
+  function renderFilters() {
+    const bar = $('manage-filters');
+    const sections = [...new Set(channels.map((c) => c.section))];
+    if (!sections.includes(filter)) filter = null; // a categoria deixou de existir
+    bar.hidden = sections.length < 2;
+    const names = [null, ...sections];
+    // Só refaz os botões se as categorias mudarem, para não perder o foco.
+    if (bar.children.length !== names.length || names.some((n, i) => bar.children[i].textContent !== (n || 'Todos'))) {
+      bar.replaceChildren(...names.map((name) => el('button', { text: name || 'Todos', onclick: () => { filter = name; confirming = null; render(); } })));
+    }
+    names.forEach((name, i) => bar.children[i].setAttribute('aria-pressed', String(name === filter)));
+  }
+
   function render() {
+    renderFilters();
     // Redesenhar troca os botões: devolve o foco ao equivalente.
     const focused = $('manage-list').contains(document.activeElement) ? document.activeElement.dataset.key : null;
-    const users = channels.filter((c) => c.kind === 'user');
-    const demos = channels.filter((c) => c.kind === 'demo');
+    const shown = channels.filter((c) => !filter || c.section === filter);
+    const users = shown.filter((c) => c.kind === 'user');
+    const demos = shown.filter((c) => c.kind === 'demo');
     $('manage-list').replaceChildren(
-      el('h3', { text: 'Seus canais' }),
-      users.length ? el('ul', {}, ...users.map(item)) : el('p', { class: 'hint', text: 'Nenhum ainda. Selecione Adicionar canal e cole um link do YouTube.' }),
+      ...(users.length || !filter ? [el('h3', { text: 'Seus canais' })] : []),
+      users.length ? el('ul', {}, ...users.map(item)) : filter ? '' : el('p', { class: 'hint', text: 'Nenhum ainda. Selecione Adicionar canal e cole um link do YouTube.' }),
       ...(demos.length ? [el('h3', { text: 'Demonstração' }), el('ul', {}, ...demos.map(item))] : []),
     );
     if (focused) focusKey(focused);

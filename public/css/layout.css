@@ -1,29 +1,37 @@
 /* ---------- Estrutura comum (base: mobile) ---------- */
 body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
-.app { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.app { position: relative; z-index: 0; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.ambient { display: none; }
 /* Só .stage rola. O topo e as abas ficam fora dela e nunca cobrem o player. */
 .stage { flex: 1; min-height: 0; overflow-y: auto; }
 
 .top { display: contents; }
-.logo { flex: none; padding: var(--s2) var(--s4); }
-.logo img { display: block; width: auto; height: 1.625rem; }
+.logo { position: relative; flex: none; align-self: flex-start; padding: var(--s2) var(--s4); }
+html .app .logo { min-height: 0; background: none; }
+/* Área de clique maior que o desenho, sem mudar o layout. */
+html.wide .logo::after { content: ""; position: absolute; inset: -.5rem; }
+.logo img { display: block; width: auto; height: 1.75rem; }
 .clock { display: none; font-variant-numeric: tabular-nums; }
 .stage { order: 1; }
 .tabs { order: 2; display: flex; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-.tabs button { flex: 1; min-height: 3.25rem; padding: var(--s2) var(--s1); background: none; border-radius: 0; text-align: center; color: var(--text-2); }
+.tabs button { position: relative; flex: 1; display: grid; justify-items: center; align-content: center; gap: .15rem; min-height: 3.5rem; padding: var(--s1); font-size: .8125rem; background: none; border-radius: 0; text-align: center; color: var(--text-2); }
 .tabs button[aria-current="page"] { color: var(--lime); }
+.tabs svg { width: 1.5rem; height: 1.5rem; }
 .tabs button:focus-visible { outline-offset: calc(var(--focus) * -1); }
 
 .player { background: #000; display: flex; justify-content: center; }
 .player-frame { width: 100%; max-width: calc((100vh - 9rem) * 16 / 9); min-width: 200px; aspect-ratio: 16 / 9; }
 .player-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 
-/* Só vira uma coluna de verdade no computador. */
-.side { display: contents; }
 .now, .panel { padding: var(--s4); }
 .now { display: grid; gap: var(--s4); }
 .now-info { display: grid; gap: var(--s1); min-width: 0; }
 .now-info .notice { margin-top: var(--s2); }
+.now-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+#now-channel { font-weight: 700; }
+.now-status .new { font-size: .8125rem; }
+.now-about { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 60ch; overflow-wrap: anywhere; }
+.now-about:empty { display: none; }
 /* Apresentação do canal: ocupa o lugar das informações, fora do player. */
 .now-info { position: relative; }
 .now-info.introducing > :not(.ident) { visibility: hidden; }
@@ -33,7 +41,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 .ident strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .15em; font-size: 2.25rem; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .ident strong.long { font-size: 1.5rem; }
 .ident small { font-size: 1rem; }
-@media (prefers-reduced-motion: no-preference) { .ident { animation: ident .28s ease-out; } @keyframes ident { from { opacity: 0; transform: translateX(-1rem); } } }
+.ident { animation: ident .28s ease-out; } @keyframes ident { from { opacity: 0; transform: translateX(-1rem); } }
 /* Controles: o play manda; canal, som e tela cheia ficam em grupos à parte.
    No celular o grupo Canal sai: a lista de canais está logo abaixo. */
 .controls { display: grid; grid-template-columns: 2.75rem 1fr 2.75rem; align-items: center; gap: var(--s4) var(--s2); }
@@ -59,16 +67,19 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 .tip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .icon:focus-visible .tip, html[data-ui="tv"] .icon:focus .tip { top: calc(100% + .45rem); left: 50%; z-index: 5; width: auto; height: auto; padding: 0 .5em; clip-path: none; transform: translateX(-50%); background: var(--bg); color: var(--text); font-size: .875rem; }
 @media (hover: hover) { html[data-ui="web"] .icon:hover .tip { top: calc(100% + .45rem); left: 50%; z-index: 5; width: auto; height: auto; padding: 0 .5em; clip-path: none; transform: translateX(-50%); background: var(--bg); color: var(--text); font-size: .875rem; } }
+/* Som bloqueado pelo navegador: o nome do botão vira um balão, sempre à vista. */
+html #btn-mute.attention .tip { top: calc(100% + .6rem); left: 50%; z-index: 5; width: auto; height: auto; padding: .25em .7em; overflow: visible; clip-path: none; transform: translateX(-50%); background: var(--lime); color: var(--on-lime); border-radius: var(--radius); font-size: .875rem; font-weight: 700; }
+html #btn-mute.attention .tip::before { content: ""; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); border: .4rem solid transparent; border-top: 0; border-bottom-color: var(--lime); }
+html:not(.wide) #btn-mute.attention .tip { left: 0; transform: none; }
+html:not(.wide) .controls:has(.attention) { margin-bottom: 1.5rem; }
+html:not(.wide) #btn-mute.attention .tip::before { left: 1.375rem; }
 
 .view { display: none; }
-body[data-view="watch"] .view-watch, body[data-view="manage"] .view-manage,
+body[data-view="search"] .view-search, body[data-view="manage"] .view-manage,
 body[data-view="settings"] .view-settings, body[data-view="lab"] .view-lab { display: grid; gap: var(--s4); align-content: start; }
 /* No mobile, as outras seções ocupam a tela (o player é pausado). */
 body:not([data-view="watch"]) .player, body:not([data-view="watch"]) .now, body:not([data-view="watch"]) .guide { display: none; }
 
-.up-next { display: grid; }
-.up-next button { display: grid; grid-template-columns: 3.5rem 1fr; gap: var(--s2); width: 100%; padding-left: 0; background: none; border-top: 1px solid var(--line); border-radius: 0; font-weight: 400; }
-/* No celular e na TV o guia já mostra os próximos. */
 body[data-view="watch"] .panel { display: none; }
 
 /* ---------- Seções ---------- */
@@ -85,6 +96,29 @@ body[data-view="watch"] .panel { display: none; }
 .section-bar .browse button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
 html[data-ui="tv"] .browse button[aria-pressed="true"]:focus, .browse button[aria-pressed="true"]:focus-visible { outline-color: var(--text); }
 
+/* ---------- Busca ---------- */
+.search-form { display: flex; align-items: center; gap: var(--s2); max-width: 45rem; }
+.search-form input { flex: 1; min-width: 0; min-height: 3rem; padding: 0 var(--s4); border-radius: 3rem; }
+.search-form .icon { flex: none; width: 3rem; height: 3rem; border-radius: 50%; }
+#btn-mic { background: var(--lime); color: var(--on-lime); }
+#btn-mic:focus-visible { outline-color: var(--text); }
+/* Ouvindo: o botão inverte e pulsa. */
+#btn-mic[aria-pressed="true"] { background: var(--text); animation: listening 1.2s ease-out infinite; } @keyframes listening { from { box-shadow: 0 0 0 0 rgba(204, 255, 0, .7); } to { box-shadow: 0 0 0 .9rem rgba(204, 255, 0, 0); } }
+.view-search .hint:empty { display: none; }
+.search-results { display: grid; gap: var(--s3); padding-bottom: 2rem; }
+.result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--s3); }
+.result-channel { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s2) var(--s3); border-radius: .625rem; }
+.result-channel > span { min-width: 0; }
+.result-channel strong, .result-channel small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: .625rem; }
+.view-search .result .cover { height: auto; border-radius: .625rem .625rem 0 0; }
+.result-text { display: block; padding: var(--s2) var(--s3) var(--s3); }
+@media (max-width: 480px) {
+  .result { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; }
+  .view-search .result .cover { border-radius: .625rem 0 0 .625rem; }
+  .result-text { padding: var(--s1) var(--s3); }
+}
+
 /* ---------- Gerenciamento e ajustes ---------- */
 .view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .form { display: grid; gap: var(--s4); padding: var(--s4); background: var(--surface); border-radius: var(--radius); }
@@ -93,24 +127,39 @@ html[data-ui="tv"] .browse button[aria-pressed="true"]:focus, .browse button[ari
 .feedback { min-height: 1.4em; font-size: .875rem; color: var(--text-2); overflow-wrap: anywhere; }
 .feedback.error { color: var(--error); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
-/* Uma linha por canal: foto, nome e ações. A largura é limitada para as ações
-   não ficarem longe do nome em telas grandes. */
-.view-manage { max-width: 46rem; }
+/* Um cartão por canal: capa, foto, nome e ações. As colunas se ajustam ao
+   espaço: uma no celular, mais nas telas maiores. */
+.manage-list ul { --card: 15rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card)), 1fr)); gap: var(--s4); }
+@media (min-width: 1024px) and (max-width: 1240px) { html[data-ui="web"] .manage-list ul { --card: 11.5rem; } }
 .manage-list { padding-bottom: 2rem; }
+/* No celular as categorias deslizam; em telas largas, quebram a linha. */
+html.wide #manage-filters { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .manage-list h3 { margin: var(--s4) 0 var(--s2); color: var(--text-2); font-size: .9375rem; }
 .manage-list h3:first-child { margin-top: 0; }
-.manage-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 4rem; padding: var(--s2) 0; border-top: 1px solid var(--line); }
-.manage-text { flex: 1 1 6.5rem; min-width: 0; overflow-wrap: anywhere; }
+.channel-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface-2); border-radius: .625rem; }
+.channel-cover { overflow: hidden; aspect-ratio: 3 / 1; background: var(--line); border-radius: .625rem .625rem 0 0; }
+.channel-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.channel-photo { position: relative; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; margin: -1.25rem 0 0 var(--s3); background: var(--line); border: 3px solid var(--surface-2); border-radius: 50%; font-size: 1.375rem; font-weight: 800; }
+.channel-photo .avatar { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.manage-text { flex: 1; min-width: 0; padding: var(--s2) var(--s4) 0; overflow-wrap: anywhere; }
 .manage-text strong { display: block; font-size: 1.0625rem; line-height: 1.25; }
-.manage-actions { display: flex; flex: none; gap: var(--s1); }
-.manage-actions .icon { flex: none; width: 2.75rem; }
+.manage-actions { display: flex; flex: none; justify-content: flex-end; gap: var(--s1); padding: var(--s1) var(--s2) var(--s2); }
+.manage-actions button { min-height: 3rem; }
+.manage-actions .icon { flex: none; width: 3rem; }
 .manage-actions .icon:not(:hover):not(:focus) { background: none; }
 .manage-actions .icon svg { width: 1.25rem; height: 1.25rem; }
-@media (prefers-reduced-motion: no-preference) { [aria-busy="true"] svg { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } }
-.settings { display: grid; gap: var(--s2); max-width: 40rem; }
+[aria-busy="true"] svg { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.settings { display: grid; gap: var(--s2); }
+/* Sem fundo: a cor só aparece ao passar o ponteiro. */
+.settings > button { background: none; }
+@media (hover: hover) { .settings > button:hover { background: var(--line); } }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
-.switch::after { content: "Desligado"; flex: none; color: var(--text-2); }
-.switch[aria-checked="true"]::after { content: "Ligado"; color: var(--lime); }
+/* Interruptor: ::after é o trilho e ::before, a bolinha. O estado é lido pelo aria-checked. */
+.switch { --track: 3.25rem; --knob: 1.5rem; --gap: .1875rem; position: relative; }
+.switch::after { content: ""; flex: none; width: var(--track); height: calc(var(--knob) + var(--gap) * 2); border-radius: 2rem; background: #7d8373; transition: background-color .18s; }
+.switch::before { content: ""; position: absolute; z-index: 1; top: 50%; right: calc(var(--s4) + var(--track) - var(--knob) - var(--gap)); width: var(--knob); height: var(--knob); margin-top: calc(var(--knob) / -2); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12), 0 1px 4px rgba(0, 0, 0, .45); transition: transform .18s; }
+.switch[aria-checked="true"]::after { background: var(--lime); }
+.switch[aria-checked="true"]::before { transform: translateX(calc(var(--track) - var(--knob) - var(--gap) * 2)); }
 
 /* ---------- Área de testes ---------- */
 .lab { display: grid; gap: var(--s4); }
@@ -121,27 +170,35 @@ html[data-ui="tv"] .browse button[aria-pressed="true"]:focus, .browse button[ari
 .lab-h { display: flex; gap: var(--s2); overflow-x: auto; padding: var(--s2); background: var(--surface); border-radius: var(--radius); }
 .lab-h button { flex: none; width: 8rem; }
 
-/* ---------- Guia: uma faixa por canal ---------- */
+/* ---------- Guia em forma de catálogo: uma faixa por canal ---------- */
 .guide { position: relative; padding: 0 var(--s4) var(--s4); }
-.guide .section-bar { margin-bottom: var(--s2); }
-.guide-row { display: grid; gap: var(--s1); padding: var(--s3) 0; border-top: 1px solid var(--line); }
-.guide-channel { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s1); background: none; }
+.guide .section-bar { margin-bottom: var(--s4); }
+.guide-group { margin-bottom: var(--s2); font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.guide-row { display: grid; gap: var(--s1); padding-bottom: var(--s5); }
+.guide-channel { display: flex; align-items: center; gap: var(--s3); min-width: 0; padding: var(--s1) 0; background: none; }
 .avatar { flex: none; width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 50%; background: var(--surface-2); }
-.guide-label { flex: 1; min-width: 0; }
+.guide-label { min-width: 0; }
 .guide-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.0625rem; line-height: 1.15; overflow-wrap: anywhere; }
 .guide-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guide-row.current .guide-channel { color: var(--lime); }
+.guide-row.current .guide-name { color: var(--lime); }
 
-.guide-track { display: flex; gap: var(--s2); min-width: 0; overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: 4px var(--s4); scroll-padding: 0 var(--s4); scrollbar-width: none; }
+.guide-track { display: flex; align-items: flex-start; gap: var(--s3); min-width: 0; overflow-x: auto; margin: 0 calc(var(--s4) * -1); padding: 5px var(--s4); scroll-padding: 0 var(--s4); scrollbar-width: none; }
 .guide-track::-webkit-scrollbar { display: none; }
-.program { position: relative; flex: none; display: flex; align-items: center; gap: var(--s3); width: 17rem; min-height: 0; padding: 0; overflow: hidden; background: var(--surface); }
-.program img { flex: none; width: 7rem; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--surface-2); }
-.program-text { flex: 1; min-width: 0; padding-right: var(--s3); }
-.program-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .9375rem; line-height: 1.25; overflow-wrap: anywhere; }
-.program small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .15rem; font-variant-numeric: tabular-nums; }
-.program.airing { background: #2f390d; }
-.program.airing small { color: var(--text); }
-.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--lime); transform: scaleX(0); transform-origin: 0 0; }
+.program { flex: none; width: 11.5rem; min-height: 0; padding: 0; background: var(--surface); border-radius: .625rem; }
+.program.airing { width: 17.5rem; background: var(--surface-2); }
+.cover { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: .625rem .625rem 0 0; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover .new { position: absolute; top: .5rem; left: .5rem; margin: 0; font-size: .8125rem; }
+.program-text { display: block; height: 3.9rem; padding: .4rem .65rem; }
+.program-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; }
+.program:not(.airing) .program-title { font-size: .875rem; }
+.program small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.program-about { display: none; }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--lime); transform: scaleX(0); transform-origin: 0 0; }
+/* Canal em foco: o bloco inteiro acende. */
+html[data-ui="tv"] .guide-channel:focus, .guide-channel:focus-visible { background: var(--lime); color: var(--on-lime); }
+html[data-ui="tv"] .guide-channel:focus small, .guide-channel:focus-visible small,
+html[data-ui="tv"] .guide-channel:focus .guide-name, .guide-channel:focus-visible .guide-name { color: var(--on-lime); }
 
 /* Na TV a barra só atrapalha: setas e roda já rolam o guia. */
 html[data-ui="tv"] .guide-scroller { scrollbar-width: none; }
@@ -150,96 +207,146 @@ html[data-ui="tv"] .guide-scroller::-webkit-scrollbar { display: none; }
 html[data-ui="tv"] .guide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 2.5rem; background: linear-gradient(transparent, #000); opacity: 0; transition: opacity .2s; pointer-events: none; }
 html[data-ui="tv"] .guide.more::after { opacity: 1; }
 
-/* ---------- Desktop ---------- */
-@media (min-width: 1024px) {
-  html[data-ui="web"] .top { display: flex; align-items: center; gap: var(--s5); padding: 0 var(--s5); }
-  html[data-ui="web"] .logo { padding: 0; }
-  html[data-ui="web"] .stage { order: 0; }
-  html[data-ui="web"] .tabs { order: 0; flex: 1; border: 0; padding: 0; }
-  html[data-ui="web"] .tabs button { flex: none; padding: var(--s2) var(--s4); }
-  html[data-ui="web"] .clock { display: block; }
+/* ---------- TV e computador: menu lateral, destaque e catálogo ---------- */
+html.wide .app { display: grid; grid-template-columns: 5rem minmax(0, 1fr); grid-template-rows: 3.75rem minmax(0, 1fr); }
+html.wide .logo { grid-area: 1 / 2; align-self: center; justify-self: start; padding: 0; }
+html.wide .clock { grid-area: 1 / 2; align-self: center; justify-self: end; display: block; padding-right: var(--s5); }
+html.wide .stage { grid-area: 2 / 2; padding: 0 var(--s5) var(--s5) 0; }
+html.wide .tabs { grid-area: 1 / 1 / 3 / 2; z-index: 6; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: 0; border: 0; }
+html.wide .tabs button { flex: none; width: 3.25rem; min-height: 3.25rem; border-radius: .75rem; }
+html.wide .tabs button[aria-current="page"] { background: var(--surface-2); }
+html.wide .tabs button:focus-visible { outline-offset: 2px; }
+/* O nome sai para o lado, sobre a coluna de texto, longe do player. */
+html.wide .tab-label { position: absolute; top: 50%; left: calc(100% + .6rem); padding: .3em .8em; border-radius: 2rem; background: var(--text); color: #000; font-size: 1rem; white-space: nowrap; transform: translateY(-50%); opacity: 0; pointer-events: none; }
+html.wide .tabs button:focus-visible .tab-label, html[data-ui="tv"] .tabs button:focus .tab-label { opacity: 1; }
+@media (hover: hover) { html.wide .tabs button:hover .tab-label { opacity: 1; } }
 
-  /* Vídeo à esquerda, informações e próximos à direita, guia na largura toda. */
-  /* O vídeo cresce até o limite da altura; a coluna da direita fica com todo o resto. */
-  html[data-ui="web"] .stage { display: grid; grid-template-columns: minmax(480px, calc((100vh - 21rem) * 16 / 9)) minmax(24rem, 1fr); align-content: start; gap: 0 var(--s5); padding: 0 var(--s5) var(--s5); }
-  html[data-ui="web"] .player { grid-column: 1; grid-row: 1; align-self: start; justify-content: start; background: none; }
-  html[data-ui="web"] .player-frame { max-width: none; min-width: 480px; }
-  html[data-ui="web"] .controls { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s3); }
-  html[data-ui="web"] .transport { gap: var(--s1); }
-  html[data-ui="web"] .channel-step, html[data-ui="web"] .tools { display: flex; }
-  html[data-ui="web"] .tools { margin-left: auto; }
-  html[data-ui="web"] .controls .icon:not(.play) { width: 2.5rem; min-height: 2.5rem; }
-  html[data-ui="web"] .up-next { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); column-gap: var(--s5); }
-  html[data-ui="web"] .side { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; min-width: 0; }
-  html[data-ui="web"] .now { align-content: start; padding: 0; }
-  html[data-ui="web"] .panel { flex: 1 0 0; display: block; min-height: 8rem; padding: 2.25rem var(--s1) 0; overflow-y: auto; contain: size; }
-  html[data-ui="web"] .guide { display: block; grid-column: 1 / 3; grid-row: 2; padding: var(--s4) 0 0; }
-  html[data-ui="web"] .section-bar { margin: 0 0 var(--s2); padding: 2px; }
-  html[data-ui="web"] .section-bar button { min-height: 2.25rem; }
-  html[data-ui="web"] .guide-row { grid-template-columns: var(--guide-label) minmax(0, 1fr); gap: var(--s4); padding: var(--s2) 0; }
-  html[data-ui="web"] .guide-track { margin: 0; padding: 4px; scroll-padding: 0 4px; }
+html.wide .ambient { position: absolute; top: 0; right: 0; z-index: -1; display: block; width: 80%; height: 62%; overflow: hidden; opacity: .5; pointer-events: none; -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+html.wide .ambient img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(60px) saturate(1.4); -webkit-mask-image: linear-gradient(to left, #000 20%, transparent 95%); mask-image: linear-gradient(to left, #000 20%, transparent 95%); }
+html.wide body:not([data-view="watch"]) .ambient { display: none; }
 
-  /* Gerenciar sem interromper o vídeo: a coluna da direita troca, o player continua. */
-  html[data-ui="web"] body[data-view="manage"] .player, html[data-ui="web"] body[data-view="settings"] .player { display: flex; }
-  html[data-ui="web"] body[data-view="manage"] .guide, html[data-ui="web"] body[data-view="settings"] .guide { display: block; }
-  html[data-ui="web"] body[data-view="manage"] .panel, html[data-ui="web"] body[data-view="settings"] .panel { padding-top: var(--s1); }
-  html[data-ui="web"] body[data-view="lab"] .stage, html[data-ui="web"] body[data-view="lab"] .side { display: block; }
-  html[data-ui="web"] body[data-view="lab"] .panel { contain: none; }
-  .lab { grid-template-columns: 1fr 1.6fr; }
-}
+html.wide body[data-view="watch"] .stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--s5) 2.5rem; }
+html.wide .player { grid-area: 1 / 2; align-self: start; background: none; }
+html.wide { --player: max(480px, min(46vw, calc(44vh * 16 / 9))); }
+html.wide .player-frame { width: var(--player); max-width: none; min-width: 0; }
+html.wide .side { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
+html.wide .now { flex: 1; align-content: space-between; padding: 0 0 1.4rem; }
+html.wide .now-info { gap: var(--s2); }
+html.wide .now h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+html.wide #now-next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.wide .controls { display: flex; flex-wrap: wrap; gap: var(--s3); margin-left: -.65rem; }
+html.wide .transport { gap: var(--s1); }
+html.wide .channel-step, html.wide .tools { display: flex; }
+html.wide .return { flex: none; }
+html.wide .controls .icon:not(.play) { width: 2.75rem; }
+html.wide .controls .tip { white-space: nowrap; }
+
+html.wide .guide { grid-area: 2 / 1 / 3 / 3; min-width: 0; padding: 0; }
+html.wide .section-bar { margin: 0 0 var(--s4); padding: 4px; }
+html.wide .section-bar button { min-height: 2.25rem; }
+html.wide .guide-group { padding-left: 4px; }
+html.wide .guide-row { grid-template-columns: 8rem minmax(0, 1fr); gap: var(--s3); padding: 0 0 var(--s4) 4px; }
+/* Bloco do canal: a foto manda; sem foto, só o nome. */
+html.wide .guide-channel { flex-direction: column; justify-content: center; gap: var(--s2); height: var(--cover); margin-top: 5px; padding: var(--s2); background: var(--surface-2); border-radius: .625rem; text-align: center; }
+html.wide .guide-channel .avatar { width: 4.5rem; height: 4.5rem; }
+html.wide .guide-label { flex: none; width: 100%; }
+html.wide .guide-track { margin: 0; padding: 5px; scroll-padding: 0 5px; }
+/* Linhas fechadas: só as miniaturas. */
+html.wide .program { width: calc(var(--cover) * 16 / 9); height: var(--cover); overflow: hidden; background: var(--surface-2); outline: var(--focus) solid transparent; outline-offset: 2px; }
+html.wide .program.open { background: var(--surface-on); outline-color: var(--lime); }
+html.wide .cover { height: var(--cover); border-radius: 0; }
+html.wide .program-text { height: var(--about); padding: .75rem 1rem; }
+html.wide .program .program-title { margin-bottom: .15rem; font-size: 1.0625rem; }
+html.wide .program-about { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: var(--s2); color: var(--text-2); font-size: .875rem; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+html.wide .open .program-about { color: var(--text); }
+/* Linha em uso (js/ui/active-row.js): bloco aceso e texto embaixo da capa. */
+html.wide .active .guide-channel, html.wide .active .program { height: calc(var(--cover) + var(--about)); }
+html.wide .active .guide-channel { background: var(--lime); }
+html.wide .active .guide-channel .guide-name, html.wide .active .guide-channel small { color: var(--on-lime); }
+html.wide .active .guide-channel:focus-visible, html[data-ui="tv"] .active .guide-channel:focus { outline-color: var(--text); }
+
+.guide-track.dragging, .guide-track.dragging * { cursor: grabbing; user-select: none; }
+
+/* Régua que rola a página (js/ui/scroll-rail.js), no lugar da barra. Fica
+   sobre os cards, que vão até a borda da tela. Só o player guarda uma folga,
+   porque nada pode cobri-lo; ela é igual em todas as telas. */
+html[data-ui="web"].wide { --rail: 2.125rem; }
+html[data-ui="web"].wide:not(.immersive) .stage { padding-right: var(--rail); scrollbar-width: none; }
+html[data-ui="web"].wide .stage::-webkit-scrollbar { display: none; }
+html[data-ui="web"].wide:not(.immersive) body[data-view="watch"] .stage { padding-right: 0; }
+html[data-ui="web"].wide:not(.immersive) body[data-view="watch"] .player { margin-right: var(--rail); }
+/* O último card ainda consegue sair de baixo da régua. */
+html[data-ui="web"].wide .guide-track { padding-right: var(--rail); }
+.scroll-rail { display: none; }
+html[data-ui="web"].wide:not(.immersive) .scroll-rail { grid-area: 2 / 2; order: 2; z-index: 5; place-self: center end; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; width: 1.875rem; height: min(22rem, 70%); padding: var(--s3) .375rem var(--s3) 0; cursor: grab; touch-action: none; user-select: none; }
+.scroll-rail i { width: 1.25rem; height: 3px; border-radius: 2px; background: var(--text-2); box-shadow: 0 0 3px 1px rgba(0, 0, 0, .7); transform-origin: 100% 50%; transition: transform .15s, background-color .15s; pointer-events: none; }
+.scroll-rail:hover i, .scroll-rail.dragging i { background: var(--text); }
+.scroll-rail i.on.on { background: var(--lime);  }
+html .scroll-rail.dragging { cursor: grabbing; }
+
+/* Computador: gerenciar sem interromper o vídeo, que continua ao lado. */
+html.wide body:not([data-view="watch"]) .panel { padding: 0 var(--s1) var(--s5); }
+html[data-ui="web"].wide:not(.immersive) body[data-view="search"] .stage, html[data-ui="web"].wide:not(.immersive) body[data-view="manage"] .stage, html[data-ui="web"].wide:not(.immersive) body[data-view="settings"] .stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0 2.5rem; }
+html[data-ui="web"].wide:not(.immersive) body[data-view="search"] .player, html[data-ui="web"].wide:not(.immersive) body[data-view="manage"] .player, html[data-ui="web"].wide:not(.immersive) body[data-view="settings"] .player { display: flex; position: sticky; top: 0; }
+/* Embaixo do vídeo, o que está tocando e os controles. Os dois ficam na mesma
+   área da grade, para acompanharem juntos a rolagem da lista. */
+html[data-ui="web"].wide:not(.immersive) body[data-view="search"] .side, html[data-ui="web"].wide:not(.immersive) body[data-view="manage"] .side, html[data-ui="web"].wide:not(.immersive) body[data-view="settings"] .side { display: contents; }
+html[data-ui="web"].wide:not(.immersive) body[data-view="search"] .panel, html[data-ui="web"].wide:not(.immersive) body[data-view="manage"] .panel, html[data-ui="web"].wide:not(.immersive) body[data-view="settings"] .panel { grid-area: 1 / 1; min-width: 0; }
+html[data-ui="web"].wide:not(.immersive) body[data-view="search"] .now, html[data-ui="web"].wide:not(.immersive) body[data-view="manage"] .now, html[data-ui="web"].wide:not(.immersive) body[data-view="settings"] .now { --below: calc(var(--player) * 9 / 16 + var(--s4)); grid-area: 1 / 2; align-self: start; display: grid; position: sticky; top: var(--below); width: var(--player); margin-top: var(--below); }
+html.wide body:not([data-view="watch"]) .now h1 { font-size: 1.375rem; }
+/* Os botões ficam um pouco mais juntos, para caberem na largura do vídeo. */
+html.wide body:not([data-view="watch"]) .controls { gap: var(--s2); }
+html.wide body:not([data-view="watch"]) .return { padding: 0 var(--s3); }
+/* Ajustes: coluna estreita (cerca de 26rem) e vídeo maior. Embaixo dele ficam só
+   o canal, o título e os controles, para tudo caber na altura da janela. */
+html[data-ui="web"].wide body[data-view="settings"] { --debug: 0px; --player: max(480px, min(100vw - var(--debug) - 36rem, (100vh - 16rem) * 16 / 9)); }
+html[data-ui="web"].wide.debugging body[data-view="settings"] { --debug: 26vw; }
+html[data-ui="web"].wide body[data-view="settings"] .now-about, html[data-ui="web"].wide body[data-view="settings"] #now-next { display: none; }
+html[data-ui="web"].wide body[data-view="settings"] .now h1 { -webkit-line-clamp: 1; }
+html.wide .panel h2 { display: flex; align-items: center; min-height: 2.75rem; font-size: 1.5rem; }
+html.wide .lab { grid-template-columns: 1fr 1.6fr; }
 
 /* ---------- Smart TV ---------- */
-html[data-ui="tv"] .top { display: flex; align-items: center; gap: var(--s5); height: 3.5rem; padding: 0 2vw; }
-html[data-ui="tv"] .logo { padding: 0; }
-html[data-ui="tv"] .stage, html[data-ui="tv"] .tabs { order: 0; }
-html[data-ui="tv"] .tabs { flex: 1; border: 0; padding: 0; }
-html[data-ui="tv"] .tabs button { flex: none; min-height: 2.5rem; padding: var(--s1) var(--s4); }
-html[data-ui="tv"] .clock { display: block; font-size: 1.25rem; }
 html[data-ui="tv"] button { min-height: 2.5rem; }
-html[data-ui="tv"] .stage { padding: 0 2vw 2vh; }
-
-/* Painel aberto: o guia é o principal e o vídeo vira uma prévia. 480px é o
-   tamanho mínimo que o YouTube recomenda para o player. */
-html[data-ui="tv"] body[data-view="watch"] .stage { display: grid; overflow: hidden; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 2vh 2vw; }
-html[data-ui="tv"] .player-frame { width: max(480px, calc(31vh * 16 / 9)); max-width: none; min-width: 0; }
-html[data-ui="tv"] .player { align-items: flex-start; background: none; }
-html[data-ui="tv"] .now { padding: 0 0 2.1rem; align-content: space-between; gap: var(--s2); }
-html[data-ui="tv"] .now h1, html[data-ui="tv"] .now .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-ui="tv"] .now h1 { font-size: 1.75rem; }
+html[data-ui="tv"] .clock { padding-right: 2vw; font-size: 1.25rem; }
+html[data-ui="tv"] .stage { padding: 0 2vw 2vh 0; }
+/* O destaque começa no topo: o logo fica na coluna do texto e o relógio, ao
+   lado dele, para o vídeo poder encostar no alto da tela. */
+html[data-ui="tv"] body[data-view="watch"] .stage { grid-area: 1 / 2 / 3 / 3; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; gap: 1.6vh 2.5vw; overflow: hidden; padding: 2.4vh 2vw 0 0; }
+html[data-ui="tv"] body[data-view="watch"] .logo, html[data-ui="tv"] body[data-view="watch"] .clock { z-index: 1; padding: 0; }
+html[data-ui="tv"] body[data-view="watch"] .clock { justify-self: start; margin-left: 8.5rem; color: var(--text-2); }
+html[data-ui="tv"] .player-frame { width: max(480px, calc(37vh * 16 / 9)); }
+html[data-ui="tv"] .now { gap: var(--s2); padding: 2.3rem 0 1.4rem; }
+html[data-ui="tv"] .now-info { gap: .3rem; }
+html[data-ui="tv"] .now h1 { -webkit-line-clamp: 1; font-size: 2.125rem; }
+html[data-ui="tv"] .now-about { -webkit-line-clamp: 2; }
 html[data-ui="tv"] .now-info .notice { margin: 0; }
-html[data-ui="tv"] .controls { display: flex; gap: var(--s5); }
-html[data-ui="tv"] .transport { gap: var(--s2); }
-html[data-ui="tv"] .channel-step, html[data-ui="tv"] .tools { display: flex; }
-html[data-ui="tv"] .tools { margin-left: auto; }
-html[data-ui="tv"] .controls .icon { width: 3rem; height: 3rem; }
-html[data-ui="tv"] .controls .play { width: 3.5rem; height: 3.5rem; }
-html[data-ui="tv"] .icon { flex: none; width: 3.5rem; }
-html[data-ui="tv"] .panel { padding: var(--s3) var(--s1); }
-html[data-ui="tv"] body[data-view="watch"] .guide { display: flex; flex-direction: column; grid-column: 1 / 3; min-height: 0; padding: 0; }
-html[data-ui="tv"] .section-bar { flex: none; margin: 0 0 var(--s2); padding: 4px; }
+/* O aviso toma o lugar da descrição, para o catálogo não descer. */
+html[data-ui="tv"] .notice:not([hidden]) ~ p { display: none; }
+html[data-ui="tv"] .controls { flex-wrap: nowrap; gap: var(--s4); }
+html[data-ui="tv"] .guide { display: flex; flex-direction: column; min-height: 0; }
+html[data-ui="tv"] body:not([data-view="watch"]) .guide { display: none; }
+html[data-ui="tv"] .section-bar { flex: none; margin-bottom: var(--s2); }
 html[data-ui="tv"] .section-bar button { min-height: 2.1rem; padding: 0 var(--s4); }
-html[data-ui="tv"] .guide-scroller { flex: 1; min-height: 0; overflow-y: auto; scroll-padding: var(--s2) 0; }
-html[data-ui="tv"] .guide-row { grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); padding: var(--s2) 4px; }
-html[data-ui="tv"] .guide-channel .avatar { width: 3.75rem; height: 3.75rem; }
-html[data-ui="tv"] .guide-name { font-size: 1.375rem; }
-html[data-ui="tv"] .ident .avatar { width: 6.5rem; height: 6.5rem; }
-html[data-ui="tv"] .ident strong { font-size: 4.5rem; }
+html[data-ui="tv"] .guide-scroller { flex: 1; min-height: 0; overflow-y: auto; }
+html[data-ui="tv"] .guide-row { padding-bottom: var(--s3); }
+html[data-ui="tv"] .ident .avatar { width: 6rem; height: 6rem; }
+html[data-ui="tv"] .ident strong { font-size: 4rem; }
 html[data-ui="tv"] .ident strong.long { font-size: 2.75rem; }
 html[data-ui="tv"] .ident small { font-size: 1.25rem; }
-html[data-ui="tv"] .guide-track { margin: 0; padding: 5px; scroll-padding: 0 5px; }
-html[data-ui="tv"] .program { width: 20rem; }
-html[data-ui="tv"] .program img { width: 8rem; }
-html[data-ui="tv"] .program-title { font-size: 1rem; }
-html[data-ui="tv"] .program small { font-size: .9rem; }
-html[data-ui="tv"] .lab { grid-template-columns: 1fr 1.6fr; }
 html[data-ui="tv"] .form { max-width: 45rem; }
+/* Adicionar canal perto do título: longe, à direita, a seta para cima não o alcança. */
+html[data-ui="tv"] .view-head { justify-content: flex-start; gap: var(--s5); }
+/* Sem o player ao lado, a largura é limitada para as ações não ficarem longe do nome. */
+html[data-ui="tv"] .view-settings { max-width: 46rem; }
 
 /* ---------- Modo imersivo: o player cresce, nada o cobre ---------- */
 html.immersive .app .top, html.immersive .app .now, html.immersive .app .panel, html.immersive .app .guide,
 html.immersive .app .logo, html.immersive .app .tabs { display: none !important; }
-html.immersive .app .side { display: none; }
+html.immersive .app .side, html.immersive .app .ambient, html.immersive .app .clock { display: none; }
+html.immersive .app { display: flex; }
 html.immersive .app .stage.stage { display: flex; padding: var(--edge); overflow: hidden; }
-html.immersive .app .player { flex: 1; min-width: 0; align-items: center; background: none; }
+html.immersive .app .player { display: flex; flex: 1; min-width: 0; align-items: center; background: none; }
 html.immersive .app .player .player-frame { width: 100%; min-width: 0; max-width: calc((100vh - var(--edge) * 2) * 16 / 9); align-self: center; }
 
 /* Na TV o player ocupa tudo, de borda a borda. Sobra 1px embaixo, fora do
